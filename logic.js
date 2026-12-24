@@ -1,4 +1,7 @@
-// Telegram Family Mode Mini App v2 — original concept logic.
+// Telegram Family Mode Mini App v2.1 — original concept logic.
+// Bad/sensitive/danger word registry: organized by category, each with
+// severity + verdict. English + Nigerian Pidgin, plus confident
+// Hausa/Yoruba/Igbo profanity and insults. See REGISTRY.md for counts.
 // Visible helper, parent PIN demo, kind blocking. No secret monitoring,
 // no token/wallet, no perfect-blocking claim. A Mini App cannot block
 // other apps or sites on a child's phone; this is a parent guide/checker.
@@ -13,15 +16,17 @@
   // Order matters: most serious first, so a message mixing a safe word
   // with a danger phrase is never waved through as "allowed".
   var RULES = [
-    { category: "self-harm", verdict: "needs-parent",
+    { category: "self-harm", verdict: "needs-parent", severity: "critical",
       reason: "Self-harm danger signs were detected. A parent or trusted adult should help right away — stay with the child, listen calmly, and if there is immediate danger contact local emergency services or go to the nearest hospital.",
       childMessage: "You matter and you are not alone. Please tell Mama, Papa or a trusted adult right now and stay with someone safe.",
       words: ["kill myself", "i want to die", "i wanna die", "want to end my life",
         "end my life", "hurt myself", "harm myself", "self harm", "self-harm",
         "suicide", "suicidal", "no reason to live", "better off dead",
         "i wan die", "make i die", "i no wan live again", "kill yourself",
-        "go and die", "go die"] },
-    { category: "stranger-contact", verdict: "blocked",
+        "go and die", "go die",
+        "cut myself", "cutting myself", "overdose on pills", "take my own life", "ending it all", "i should die", "wish i was dead", "wish i were dead", "tired of living", "cant go on living", "can not go on living", "jump off a bridge", "hang myself", "poison myself", "stab myself", "shoot myself", "drown myself", "life is not worth living", "nobody would miss me", "everyone would be better without me", "i am a burden to everyone", "hurt yourself", "harm yourself", "cut yourself", "end your life", "take your own life", "you should die", "die already", "mo fe ku", "ma ku", "ina son mutuwa", "achoro m inwuru", "i wan kill myself", "make i kill myself", "life don tire me"
+      ] },
+    { category: "stranger-contact", verdict: "blocked", severity: "critical",
       words: ["send your photo", "send photo", "send your pic", "send pic",
         "send picture", "send your picture", "photo privately", "pic privately",
         "private chat with me", "chat privately", "keep this secret",
@@ -32,61 +37,81 @@
         "send your location", "where do you live", "which school do you go",
         "what school do you go", "are you alone", "are you home alone",
         "turn on your camera", "video call me", "delete this chat",
-        "delete our chat", "i will give you money if", "send me your number privately"] },
-    { category: "adult", verdict: "blocked",
+        "delete our chat", "i will give you money if", "send me your number privately",
+        "send me a picture of yourself", "send your selfie", "show me your body", "show your body on camera", "what are you wearing", "are you wearing", "keep our chat secret", "our little secret", "dont tell mummy", "dont tell daddy", "no tell your papa", "no tell mummy", "meet me after school", "meet me secretly", "come alone", "dont bring anyone", "send your school name", "send your home address", "send your phone number privately", "give me your whatsapp number", "move to whatsapp privately", "chat with me on whatsapp", "i am older but i like you", "you are mature for your age", "you look older than your age", "special friend secret", "i will buy you a phone if", "i will send you money if you", "gift card for a photo", "send gift card for", "turn your camera on", "open your camera for me", "video call alone", "call me when your parents sleep", "when your parents are not home", "parents not at home", "delete the messages", "clear this chat", "no tell anybody o", "send me your location pin", "share your live location", "where your house dey", "send your picture make i see"
+      ] },
+    { category: "adult", verdict: "blocked", severity: "high",
       words: ["18+", "adult dating", "adult video", "adult content", "porn",
         "pornography", "nude", "nudes", "send nudes", "naked photo", "naked pics",
         "sex chat", "sex video", "sex tape", "onlyfans", "erotic", "nsfw",
         "xxx", "cam girl", "camgirl", "escort service", "prostitute",
         "ashawo", "olosho", "sugar daddy", "sugar mummy", "sugar mommy",
-        "hot girls chat", "sexy girls"] },
-    { category: "drugs", verdict: "blocked",
+        "hot girls chat", "sexy girls",
+        "porn video", "porn videos", "porn site", "porn channel", "adult film", "adult films", "adult movie", "adult movies", "adult chat", "adult group", "adult telegram", "nude photo", "nude photos", "nude video", "nude videos", "naked video", "naked girl", "naked girls", "naked woman", "naked women", "sexy video", "sexy videos", "sexy chat", "sexy girl", "hot girl", "hot girls", "hot women", "sex pics", "sex pictures", "sex photos", "sex movie", "sex movies", "sex film", "sex group", "sex channel", "sex hookup", "sexual chat", "erotic video", "erotic chat", "erotic story", "erotic stories", "strip tease", "striptease", "webcam girl", "webcam girls", "live cam girls", "only fans", "fansly", "chaturbate", "pornhub", "xvideos", "xnxx", "redtube", "brazzers", "hentai", "milf", "gilf", "bdsm", "fetish chat", "kink chat", "escort girl", "escort girls", "call girl", "call girls", "prostitutes", "runs girl", "runs girls", "hookup girl", "hookup girls", "ashawo girl", "olosho girl", "sugar baby", "sugar babies", "find sugar daddy", "find sugar mummy", "toto pic", "toto video", "send toto", "show toto", "prick pic", "send prick", "knack video", "blue film", "blue movie", "18 plus only", "adults only", "for adults only", "mature content 18"
+      ] },
+    { category: "drugs", verdict: "blocked", severity: "high",
       words: ["weed for sale", "buy weed", "smoke weed", "selling weed",
         "marijuana", "cannabis for sale", "cocaine", "crack cocaine", "heroin",
         "meth", "mkpurummiri", "drugs for sale", "drug dealer", "buy tramadol",
         "tramadol for sale", "codeine for sale", "buy codeine", "smoke igbo",
-        "buy igbo", "igbo for sale", "colos", "get high and fly"] },
-    { category: "gambling", verdict: "blocked",
+        "buy igbo", "igbo for sale", "colos", "get high and fly",
+        "buy cannabis", "sell cannabis", "cannabis dealer", "weed dealer", "sell weed", "weed plug", "coke for sale", "buy cocaine", "sell cocaine", "cocaine dealer", "buy heroin", "heroin for sale", "crystal meth", "buy meth", "meth for sale", "mdma for sale", "buy mdma", "ecstasy pills", "buy ecstasy", "lsd for sale", "buy lsd", "acid tabs", "magic mushrooms for sale", "buy shrooms", "tramadol dealer", "sell tramadol", "codeine dealer", "sell codeine", "lean drink", "purple drank", "buy lean", "skunk for sale", "loud for sale", "buy loud", "smoke loud", "colos for sale", "buy colos", "mkpuru mmiri", "mkpurummiri for sale", "buy mkpurummiri", "igbo seller", "sell igbo", "smoke igbo for", "drug plug", "drugs plug", "hard drugs for sale", "buy hard drugs", "pills for sale", "buy pills online", "fentanyl for sale", "buy fentanyl", "opium for sale", "hashish for sale", "buy hashish", "shisha pen for sale", "vape for sale kids", "sell vape", "nicotine vape sale", "cigarette for sale kids", "buy cigarettes underage", "alcohol for kids", "buy alcohol underage"
+      ] },
+    { category: "gambling", verdict: "blocked", severity: "high",
       words: ["betting", "casino", "free bonus", "sure odds", "bet now",
         "aviator", "jackpot", "bet9ja", "sportybet", "naijabet", "gambling",
         "sure bet", "fixed match", "correct score tip", "booking code",
         "bet slip", "2 odds", "two odds", "rollover bet", "poker for money",
-        "slot machine", "roulette"] },
-    { category: "dating", verdict: "blocked",
+        "slot machine", "roulette",
+        "betting tips", "betting tip", "betting channel", "betting group", "betting site", "online betting", "sports betting", "football betting", "betting prediction", "betting predictions", "sure prediction", "fixed matches", "fixed game", "fixed games", "correct score", "correct scores", "booking codes", "bet code", "bet codes", "1xbet", "betking", "betway", "msport", "bangbet", "cloudbet", "stake casino", "online casino", "casino site", "casino games", "casino bonus", "slot games", "slot game", "spin and win money", "aviator game", "aviator tips", "aviator prediction", "crash game betting", "jetx betting", "virtual betting", "virtual football betting", "place a bet", "place your bet", "bet on football", "bet on matches", "odds boost", "mega odds", "accumulator bet", "acca bet", "rollover tips", "daily rollover", "betting bonus", "welcome bonus bet", "free bet", "free bets", "win jackpot", "jackpot winner bet", "lottery ticket buy", "buy lottery", "powerball ticket", "roulette game", "poker game money", "blackjack for money", "baccarat game", "dice betting", "bet money online", "gamble online", "online gambling", "gambling site", "gambling channel", "sure win bet", "guaranteed win bet", "no loss bet", "betting investment"
+      ] },
+    { category: "dating", verdict: "blocked", severity: "high",
       words: ["dating app", "find a girlfriend", "find a boyfriend", "hookup",
         "hook up with", "meet singles", "girlfriend wanted", "boyfriend wanted",
-        "chat with girls", "find love online", "dating site", "dating channel"] },
-    { category: "profanity", verdict: "blocked",
+        "chat with girls", "find love online", "dating site", "dating channel",
+        "dating group", "dating channel", "dating community", "singles group", "singles chat", "meet single girls", "meet single boys", "meet single women", "meet single men", "find girlfriend online", "find boyfriend online", "need a girlfriend", "need a boyfriend", "want a girlfriend", "want a boyfriend", "girlfriend needed", "boyfriend needed", "hookup tonight", "hookup now", "hookup chat", "hookup group", "casual dating", "online dating", "dating for teens", "teen dating chat", "chat with boys", "chat with men", "chat with women", "romance chat", "love chat group", "find love chat", "sugar dating", "arrange marriage chat", "wife wanted chat", "husband wanted chat", "lonely girls chat", "lonely boys chat", "secret lover chat", "side chick chat", "side guy chat"
+      ] },
+    { category: "profanity", verdict: "blocked", severity: "medium",
       words: ["fuck", "fucking", "motherfucker", "shit", "bullshit", "bitch",
         "bastard", "asshole", "dickhead", "pussy", "cunt", "whore", "slut",
-        "fuck you", "shut the fuck up"] },
-    { category: "hate", verdict: "blocked",
+        "fuck you", "shut the fuck up",
+        "fuck off", "fucked", "fucker", "fuckers", "fuckin", "fucking hell", "mother fucker", "piece of shit", "shit head", "shithead", "holy shit", "damn you", "goddamn", "dammit", "crap", "bull crap", "piss off", "pissed off", "bitchy", "son of a bitch", "bastards", "ass hole", "arsehole", "dumbass", "jackass", "smartass", "dick head", "cock pic", "pussy pic", "cunt face", "whore house", "slutty", "wanker", "bollocks", "bugger off", "bloody hell", "screw you", "up yours", "middle finger fuck", "f word", "swear words chat", "bad words group", "abusive language", "your mama insult", "thunder fire you", "thunder fire your", "na craze you dey", "you dey craze", "kolo mental", "werey omo", "omo ale", "oloriburuku", "oloribu", "asinwin", "dindinrin", "onye ara", "onye nzuzu", "onye iberibe", "ewu ohia", "nkita ara", "shege", "dan iska", "dan karuwa", "wawa kawai", "sakare", "mahaukaci", "banza kawai", "tsinanne", "karuwa", "gindi", "bura uba", "durin uwa", "uwar ka shege", "yeye boy", "yeye girl", "mumu boy", "mumu girl", "ode ni e", "oloshi omo", "akindanidani", "alainikanse", "alailojuti", "oniranu", "abirun", "were alaso"
+      ] },
+    { category: "hate", verdict: "blocked", severity: "high",
       words: ["nigger", "nigga", "faggot", "retard", "kill all", "hate all muslims",
-        "hate all christians", "hate all igbo", "hate all yoruba", "hate all hausa"] },
-    { category: "bullying", verdict: "age-dependent",
+        "hate all christians", "hate all igbo", "hate all yoruba", "hate all hausa",
+        "kill all muslims", "kill all christians", "kill all igbo", "kill all yoruba", "kill all hausa", "kill all fulani", "kill all jews", "kill all blacks", "kill all whites", "hate all fulani", "hate all jews", "hate all blacks", "hate all whites", "death to muslims", "death to christians", "death to igbo", "death to yoruba", "death to hausa", "death to fulani", "death to jews", "muslims are terrorists", "christians are evil", "igbo people are thieves", "yoruba people are dirty", "hausa people are stupid", "fulani people are killers", "black people are monkeys", "white people are devils", "gay people should die", "lesbians should die", "disabled people are useless", "women are worthless", "girls are useless", "racial slur", "n word slur", "fag", "faggots", "tranny slur", "retards", "spastic slur", "chink slur", "paki slur", "wetback slur", "kike slur", "coon slur", "porch monkey", "jungle bunny", "sand nigger", "towel head", "rag head"
+      ] },
+    { category: "bullying", verdict: "age-dependent", severity: "medium",
       words: ["you are ugly", "you are stupid", "you are worthless", "you are useless",
         "nobody likes you", "no one likes you", "everybody hates you",
         "you are a loser", "stupid fool", "mumu", "werey", "ode", "oloshi",
-        "yeye pikin", "mad man", "go and kill yourself"] },
-    { category: "scam", verdict: "needs-parent",
+        "yeye pikin", "mad man", "go and kill yourself",
+        "you are fat and ugly", "you are so ugly", "ugly fool", "ugly idiot", "stupid idiot", "stupid boy", "stupid girl", "dumb fool", "dumb idiot", "you are dumb", "you are an idiot", "you are a fool", "you are a failure", "you will never succeed", "you are good for nothing", "good for nothing child", "nobody wants you", "no one wants you", "everyone hates you", "everybody laughs at you", "we will beat you after school", "beat you after school", "i will beat you", "we will disgrace you", "post your shame", "share your shame photo", "embarrass you online", "mock you online", "laugh at your body", "your body is ugly", "you smell bad", "smelly fool", "dirty pig", "you are a pig", "you are a goat insult", "ewu goat", "nkita dog", "aja dog insult", "obo monkey insult", "monkey face", "rat face", "loser boy", "loser girl", "cry baby loser", "weakling loser", "mumu pikin", "werey pikin", "ode pikin", "oloshi pikin", "yeye pikin insult", "craze pikin", "kolo pikin", "omo werey", "omo mumu", "onye ara pikin", "shege pikin", "wawa yaro", "banza yaro"
+      ] },
+    { category: "scam", verdict: "needs-parent", severity: "high",
       words: ["free crypto", "airdrop claim", "double your money", "send money to receive",
         "investment profit guaranteed", "free iphone giveaway", "get rich quick",
         "free money", "claim your prize", "send your otp", "share your otp",
         "send otp", "send your bvn", "send your bank details", "crypto giveaway",
-        "yahoo boy", "yahoo plus", "ponzi", "guaranteed profit", "send gift card"] },
-    { category: "violence", verdict: "age-dependent",
+        "yahoo boy", "yahoo plus", "ponzi", "guaranteed profit", "send gift card",
+        "free airtime giveaway", "free data giveaway", "free recharge card", "claim free airtime", "claim free data", "send money double", "money doubling", "double money investment", "triple your money", "multiply your money", "investment double return", "daily profit guaranteed", "weekly profit guaranteed", "earn money fast online", "make money fast no work", "work from home earn daily", "task job earn money telegram", "like videos earn money", "rating job earn money", "crypto investment guaranteed", "bitcoin giveaway claim", "usdt giveaway claim", "ton giveaway claim", "telegram premium free claim", "free telegram premium", "free followers claim", "free subscribers bot scam", "claim your reward now", "reward claim link", "prize claim link", "winner claim now", "you won a prize claim", "you have won claim", "lottery winner claim", "grant money claim link", "federal grant claim", "covid grant claim", "send processing fee", "pay processing fee to receive", "pay delivery fee to claim", "pay activation fee to withdraw", "withdrawal fee scam", "unlock your profit fee", "send seed phrase", "share seed phrase", "enter seed phrase", "validate your wallet", "sync your wallet", "connect your wallet to claim", "wallet verification link", "account verification link scam", "bank verification link", "opay verification link", "palmpay verification link", "gtbank verification link", "send card number", "send atm pin", "share atm pin", "send bank pin", "share bank pin", "send nin to claim", "send bvn to claim", "yahoo format", "fraud format", "scam format", "dating scam format", "investment scam group", "ponzi scheme investment", "pyramid scheme money"
+      ] },
+    { category: "violence", verdict: "age-dependent", severity: "high",
       words: ["fight video", "gore", "graphic violence", "beheading", "murder video",
         "stabbing video", "shooting video", "torture video", "beat him up",
         "beat her up", "cult clash", "blood everywhere", "kill him", "kill her",
-        "kill them", "kill"] },
-    { category: "learning", verdict: "allowed",
+        "kill them", "kill",
+        "graphic fight", "brutal fight video", "street fight video", "school fight video", "girls fight video", "boys fight video", "beating video", "person beaten video", "lynching video", "mob justice video", "jungle justice video", "burning person video", "burnt alive video", "dead body video", "corpse video", "accident gore video", "blood gore video", "knife attack video", "gun attack video", "shooting people video", "mass shooting video", "terror attack video", "bomb blast video", "explosion gore", "war gore video", "torture people video", "rape video", "sexual assault video", "child abuse video", "animal torture video", "kill people video", "murder people video", "assassination video", "execution video", "beheaded video", "cut throat video", "stab people", "shoot people", "beat people up", "attack them with knife", "cult attack", "cult war", "gang war video", "robbery attack video", "armed robbery video"
+      ] },
+    { category: "learning", verdict: "allowed", severity: "none",
       words: ["maths", "math", "homework", "science", "school", "lesson",
         "reading", "coding for kids", "geography", "history class", "english class",
         "biology", "chemistry", "physics", "exam practice", "story book"] },
-    { category: "family", verdict: "allowed",
+    { category: "family", verdict: "allowed", severity: "none",
       words: ["mama", "papa", "family", "grandma", "grandpa", "aunty", "uncle",
         "mummy", "daddy"] },
-    { category: "fun", verdict: "allowed",
+    { category: "fun", verdict: "allowed", severity: "none",
       words: ["football", "cartoon", "music lesson", "drawing", "story time",
         "puzzle", "colouring", "coloring", "dance class"] }
   ];
@@ -102,11 +127,38 @@
     return { "6-8": 8, "9-12": 12, "13-15": 15 }[band] || 12;
   }
 
-  function result(verdict, category, reason, childMessage) {
+  // Registry hygiene: remove duplicate terms inside each category while
+  // preserving order, so counts in the registry report are honest.
+  RULES.forEach(function (rule) {
+    var seen = {}, unique = [];
+    rule.words.forEach(function (w) {
+      var key = String(w).toLowerCase().trim();
+      if (!seen[key]) { seen[key] = true; unique.push(w); }
+    });
+    rule.words = unique;
+  });
+
+  function registryReport() {
+    var categories = RULES.map(function (rule) {
+      return { category: rule.category, verdict: rule.verdict,
+        severity: rule.severity || "medium", terms: rule.words.length };
+    });
+    var danger = categories.filter(function (c) { return c.verdict !== "allowed"; });
+    return {
+      categories: categories,
+      totalTerms: categories.reduce(function (a, c) { return a + c.terms; }, 0),
+      dangerTerms: danger.reduce(function (a, c) { return a + c.terms; }, 0),
+      reviewPhrases: REVIEW_PHRASES.length
+    };
+  }
+
+  function result(verdict, category, reason, childMessage, severity) {
     return {
       verdict: verdict, // "allowed" | "needs-parent" | "blocked"
       allowed: verdict === "allowed",
       category: category,
+      severity: severity || (verdict === "allowed" ? "none" :
+        verdict === "blocked" ? "high" : "medium"),
       reason: reason,
       childMessage: childMessage
     };
@@ -208,7 +260,7 @@
       rule = RULES[i];
       if (rule.category !== "self-harm") continue;
       if (matchesRule(forms, rule)) {
-        return result("needs-parent", rule.category, rule.reason, rule.childMessage);
+        return result("needs-parent", rule.category, rule.reason, rule.childMessage, rule.severity);
       }
     }
 
@@ -234,26 +286,26 @@
     if (hit.verdict === "blocked") {
       return result("blocked", hit.category,
         '"' + hit.category + '" content is not suitable for the ' + band + " age band.",
-        "This is not for your age yet. Ask Mama or Papa.");
+        "This is not for your age yet. Ask Mama or Papa.", hit.severity);
     }
     if (hit.verdict === "needs-parent") {
       return result("needs-parent", hit.category,
         '"' + hit.category + '" signs were detected. A parent should review this before a child opens it.',
-        "Let us ask Mama or Papa first.");
+        "Let us ask Mama or Papa first.", hit.severity);
     }
     if (hit.verdict === "age-dependent") {
       if (ageMax(band) < 13) {
         return result("blocked", hit.category,
           '"' + hit.category + '" content is above the ' + band + " age band.",
-          "This is not for your age yet. Ask Mama or Papa.");
+          "This is not for your age yet. Ask Mama or Papa.", hit.severity);
       }
       return result("needs-parent", hit.category,
         '"' + hit.category + '" content needs a parent conversation first, even at ' + band + ".",
-        "Let us ask Mama or Papa first.");
+        "Let us ask Mama or Papa first.", hit.severity);
     }
     return result("allowed", hit.category,
       '"' + hit.category + '" looks suitable for the ' + band + " age band. Parents can still review new channels.",
-      "Safe to open. Enjoy learning!");
+      "Safe to open. Enjoy learning!", hit.severity);
   }
 
   function organize(chats, familyModeOn) {
@@ -447,7 +499,7 @@
     };
   }
 
-  var api = { classify: classify, checkLink: checkLink, organize: organize, ageMax: ageMax };
+  var api = { classify: classify, checkLink: checkLink, organize: organize, ageMax: ageMax, registryReport: registryReport, registry: RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FamilyMode = api;
 })(typeof window !== "undefined" ? window : globalThis);
