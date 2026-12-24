@@ -1,4 +1,4 @@
-// Telegram Family Mode Mini App v1 — original concept logic.
+// Telegram Family Mode Mini App v2 — original concept logic.
 // Visible helper, parent PIN demo, kind blocking. No secret monitoring,
 // no token/wallet, no perfect-blocking claim. A Mini App cannot block
 // other apps or sites on a child's phone; this is a parent guide/checker.
@@ -269,7 +269,185 @@
     return folders;
   }
 
-  var api = { classify: classify, organize: organize, ageMax: ageMax };
+
+  // ---------- Link & Group Risk Checker (v2) ----------
+  // Checks only what a parent pastes. It does not fetch the link, join the
+  // group, or monitor Telegram. Unknown links are never waved through.
+  var SHORTENERS = ["bit.ly","tinyurl.com","t.co","rb.gy","cutt.ly","is.gd",
+    "ow.ly","buff.ly","shorturl.at","tiny.cc","rebrand.ly","bl.ink","s.id",
+    "qr.ae","v.gd","x.co","goo.gl","trib.al","lnkd.in"];
+  var RISKY_TLDS = ["xyz","top","click","buzz","quest","cfd","sbs","bond",
+    "cyou","gq","tk","ml","ga","cf","work","live","online","site","fun"];
+  var BRANDS = ["telegram","whatsapp","instagram","facebook","google",
+    "binance","paypal","youtube","tiktok","opay","palmpay","kuda","gtbank",
+    "accessbank","firstbank","zenithbank","ubabank"];
+  var LOOKALIKES = ["telegrarn","telegam","telegramm","telgram","whatsaps",
+    "whatsap","watsapp","instagran","instgram","facebok","faceboook",
+    "binanse","binace","paypa1","g00gle","youtubee","tikt0k","0pay"];
+  var LINK_DANGER = [
+    { pts: 45, cat: "wallet-theft", label: "Asks to connect a wallet or share a seed phrase / private key — a common theft pattern.",
+      words: ["connect wallet","wallet connect","seed phrase","private key","recovery phrase","validate wallet","sync wallet","import wallet"] },
+    { pts: 45, cat: "credential-theft", label: "Asks for OTP, BVN, PIN or bank details — never share these.",
+      words: ["send otp","share otp","enter otp","otp code","send bvn","enter bvn","bank details","card pin","login to verify","verify your account","account suspended","confirm your password"] },
+    { pts: 45, cat: "download", label: "Pushes a direct app/file download (APK/EXE) outside an official store.",
+      words: [".apk","download apk","install apk",".exe","download app now","install this app"] },
+    { pts: 35, cat: "scam", label: "Free-money / airdrop / guaranteed-profit promise — a common scam pattern.",
+      words: ["free money","airdrop","claim now","claim your","double your","guaranteed profit","get rich","free crypto","crypto giveaway","investment profit","earn daily","withdrawal proof","free iphone","claim prize","bonus claim"] },
+    { pts: 45, cat: "adult", label: "Adult / pornography signals in the link or name.",
+      words: ["porn","adult","18plus","18+","xxx","nsfw","nudes","onlyfans","sex chat","ashawo","olosho","erotic"] },
+    { pts: 45, cat: "gambling", label: "Gambling / casino / betting signals in the link or name.",
+      words: ["casino","betting","bet9ja","sportybet","naijabet","aviator","jackpot","sure odds","booking code","slot","roulette","poker"] },
+    { pts: 45, cat: "drugs", label: "Drug-sale signals in the link or name.",
+      words: ["weed for sale","buy tramadol","codeine","mkpurummiri","cocaine","heroin"] },
+    { pts: 45, cat: "stranger-contact", label: "Stranger-contact / secrecy signals.",
+      words: ["send your photo","keep this secret","dont tell","private chat","meet me alone","send your location"] }
+  ];
+  var SAFE_SIGNALS = ["maths","math","homework","science","school","lesson",
+    "reading","coding for kids","geography","history","english class",
+    "family","mama","papa","library","education","learn","kids story",
+    "cartoon","football","music lesson","drawing","puzzle"];
+
+  function hostOf(text) {
+    var m = String(text).toLowerCase().match(/(?:https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[\/?#:]|$)/);
+    return m ? m[1] : "";
+  }
+
+  function checkLink(input, band, familyModeOn) {
+    band = band || "9-12";
+    if (familyModeOn === undefined) familyModeOn = true;
+    var raw = String(input || "").trim();
+    var reasons = [], score = 0, category = "unknown-link", kind = "name";
+    function add(pts, cat, label) {
+      score += pts;
+      if (category === "unknown-link" || pts >= 35) category = cat;
+      reasons.push(label);
+    }
+    if (!raw) {
+      return { verdict: "needs-parent", allowed: false, riskLevel: "Unknown",
+        riskScore: 0, category: "empty", kind: "empty",
+        reasons: ["Nothing was pasted yet. Paste a Telegram group, channel, bot or website link first."],
+        recommendation: "Paste a link or name to check it before your child opens it.",
+        alert: "No alert yet.",
+        childMessage: "Ask Mama or Papa to check this link with you." };
+    }
+    var lower = raw.toLowerCase();
+    var decoded = lower;
+    try { decoded = decodeURIComponent(lower); } catch (e) {}
+    var slugText = decoded.replace(/https?:\/\//g, " ").replace(/[^a-z0-9+]+/g, " ");
+    var joined = joinSingles(normalize(slugText));
+    var forms = { joined: joined, squashed: squash(joined) };
+    var host = hostOf(lower);
+    var isTelegram = /(^|\.)t\.me$|(^|\.)telegram\.(me|dog|org)$/.test(host) ||
+      lower.indexOf("t.me/") !== -1 || lower.charAt(0) === "@";
+    var invite = /t\.me\/(\+|joinchat\/)/.test(lower);
+    var usernameMatch = lower.match(/(?:t\.me\/|@)([a-z0-9_]{3,})/);
+    var username = usernameMatch ? usernameMatch[1] : "";
+    if (invite) kind = "telegram-private-invite";
+    else if (isTelegram && /bot$/.test(username)) kind = "telegram-bot";
+    else if (isTelegram) kind = "telegram-group-or-channel";
+    else if (host) kind = "website";
+    else kind = "name";
+
+    // Content danger in the link/name itself.
+    LINK_DANGER.forEach(function (d) {
+      for (var i = 0; i < d.words.length; i++) {
+        var w = d.words[i];
+        var hit = w.charAt(0) === "."
+          ? lower.indexOf(w) !== -1
+          : (phraseIn(forms.joined, termNorm(w)) || lower.indexOf(w) !== -1);
+        if (hit) { add(d.pts, d.cat, d.label); break; }
+      }
+    });
+    // Reuse phrase checker for profanity/bullying/etc. in names.
+    var phrase = classify(raw.replace(/https?:\/\/\S+/g, " "), band, true);
+    if (phrase.verdict === "blocked" && category === "unknown-link") {
+      add(35, phrase.category, "Sensitive phrase detected: " + phrase.category + ".");
+    }
+
+    // URL structure risks.
+    if (host) {
+      if (SHORTENERS.indexOf(host) !== -1)
+        add(25, "shortened-link", "Shortened link (" + host + ") hides the real destination.");
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host))
+        add(35, "ip-link", "Link uses a raw IP address instead of a known website name.");
+      var tld = host.split(".").pop();
+      if (RISKY_TLDS.indexOf(tld) !== -1 && !isTelegram)
+        add(12, "suspicious-domain", "Unusual domain ending (." + tld + ") often used by throwaway scam sites.");
+      if (host.split(".").length >= 4 && !isTelegram)
+        add(10, "suspicious-domain", "Many subdomains — a pattern used to imitate trusted sites.");
+      if (lower.indexOf("http://") === 0)
+        add(12, "insecure-link", "Link is not secure (http, not https).");
+      var bare = host.replace(/^www\./, "");
+      var official = ["t.me","telegram.me","telegram.dog","telegram.org",
+        "youtube.com","google.com","instagram.com","facebook.com","whatsapp.com"];
+      if (official.indexOf(bare) === -1) {
+        for (var b = 0; b < BRANDS.length; b++) {
+          if (bare.indexOf(BRANDS[b]) !== -1) {
+            add(35, "lookalike-domain", "Domain imitates a known brand (" + BRANDS[b] + ") but is not its official site.");
+            break;
+          }
+        }
+        for (var l = 0; l < LOOKALIKES.length; l++) {
+          if (bare.indexOf(LOOKALIKES[l]) !== -1) {
+            add(35, "lookalike-domain", "Domain looks like a misspelled copy of a trusted brand.");
+            break;
+          }
+        }
+      }
+      if (/\d{4,}/.test(host) && !isTelegram)
+        add(8, "suspicious-domain", "Domain contains a long number string, common in throwaway sites.");
+    }
+
+    // Telegram-specific unknowns.
+    var compact = forms.joined.replace(/ /g, "");
+    var safe = SAFE_SIGNALS.some(function (w) {
+      return phraseIn(forms.joined, termNorm(w)) ||
+        (w.indexOf(" ") === -1 && w.length >= 4 && compact.indexOf(w) !== -1);
+    });
+    if (invite)
+      add(35, "unknown-group", "Private invite link — the group name and content cannot be seen before joining. Treat unknown random groups as unsafe until a parent reviews them.");
+    else if (kind === "telegram-bot" && !safe)
+      add(18, "unknown-bot", "Unknown bot. Bots can ask for money, codes or wallet access — a parent should open it first.");
+    else if (kind === "telegram-group-or-channel" && !safe && score === 0)
+      add(15, "unknown-group", "Unknown Telegram group/channel with no clear safe purpose in its name.");
+    else if (kind === "website" && !safe && score === 0)
+      add(15, "unknown-website", "Unknown website with no clear safe purpose. A parent should open it first.");
+    else if (kind === "name" && !safe && score === 0)
+      add(15, "unknown-group", "Unknown name with no clear safe purpose.");
+
+    if (!familyModeOn) add(10, "family-mode-off", "Family Mode is off in this demo, so nothing is being restricted.");
+    if (ageMax(band) <= 8 && score > 0) score += 5;
+
+    score = Math.min(100, score);
+    var level = score >= 70 ? "Critical" : score >= 45 ? "High" :
+      score >= 22 ? "Medium" : score > 0 ? "Low" : "Low";
+    var verdict, recommendation, childMessage;
+    if (score >= 45) {
+      verdict = "blocked";
+      recommendation = "Restrict: do not let your child open or join this. Do not enter codes, connect a wallet, download files or send money. Block/report inside Telegram if it was sent to your child.";
+      childMessage = "This link is not safe for you. Do not open it — tell Mama or Papa.";
+    } else if (score >= 15 || !safe) {
+      verdict = "needs-parent";
+      recommendation = "Parent review first: open it yourself, check who runs it and what it asks for, then decide. Do not let your child join alone yet.";
+      childMessage = "We are not sure about this link yet. Ask Mama or Papa first.";
+    } else {
+      verdict = "allowed";
+      recommendation = "Looks suitable for the " + band + " age band. Still review new groups together the first time.";
+      childMessage = "Safe to open with Mama or Papa nearby. Enjoy learning!";
+      if (!reasons.length) reasons.push("Clear learning/family purpose and no danger patterns found in what was pasted.");
+    }
+    return {
+      verdict: verdict, allowed: verdict === "allowed",
+      riskLevel: level, riskScore: score, category: category, kind: kind,
+      reasons: reasons, recommendation: recommendation,
+      alert: verdict === "allowed"
+        ? "No alert needed for this link."
+        : "Parent alert: " + level + " risk (" + category + "). " + reasons[0] + " Recommendation: " + (verdict === "blocked" ? "restrict and talk calmly with your child." : "review it yourself before your child joins."),
+      childMessage: childMessage
+    };
+  }
+
+  var api = { classify: classify, checkLink: checkLink, organize: organize, ageMax: ageMax };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FamilyMode = api;
 })(typeof window !== "undefined" ? window : globalThis);
