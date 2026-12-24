@@ -514,6 +514,7 @@
     var chosen, source;
     if (!raw) { chosen = link; source = "empty"; }
     else if (rank[phrase.verdict] > rank[link.verdict]) { chosen = null; source = "words"; }
+    else if (phrase.verdict === "allowed" && ["learning","family","fun"].indexOf(phrase.category) !== -1 && link.verdict === "allowed") { chosen = null; source = "words"; }
     else if (looksLikeLink || rank[link.verdict] >= rank[phrase.verdict]) { chosen = link; source = "link-or-group"; }
     else { chosen = null; source = "words"; }
 
@@ -540,7 +541,97 @@
       childMessage: phrase.childMessage };
   }
 
-  var api = { classify: classify, checkLink: checkLink, checkAny: checkAny, organize: organize, ageMax: ageMax, registryReport: registryReport, registry: RULES };
+  // ---------- Complete parent features (v4) ----------
+  var NEVER_ALLOW = ["self-harm","stranger-contact","adult","drugs","gambling","dating","hate","wallet-theft","credential-theft","download"];
+  function listMatch(input, list) {
+    var raw = String(input || "").toLowerCase().trim();
+    return (list || []).some(function (item) {
+      var v = String(item || "").toLowerCase().trim();
+      return v && (raw === v || raw.indexOf(v) !== -1);
+    });
+  }
+  function checkWithRules(input, band, familyModeOn, options) {
+    options = options || {};
+    var base = checkAny(input, band, familyModeOn);
+    if (listMatch(input, options.blockList)) {
+      return Object.assign({}, base, { verdict:"blocked", allowed:false, source:"parent-block-list",
+        category:"parent-blocked", riskLevel:"High", riskScore:Math.max(base.riskScore,80),
+        reasons:["This is on the parent block list."].concat(base.reasons),
+        recommendation:"Restrict: parent has blocked this item.",
+        alert:"Parent alert: blocked-list item was checked.",
+        childMessage:"Mama or Papa blocked this one. Ask them if you need help." });
+    }
+    var catRule = options.categoryRules && options.categoryRules[base.category];
+    if (catRule === "block" && base.verdict !== "blocked") {
+      return Object.assign({}, base, { verdict:"blocked", allowed:false, source:"category-rule",
+        riskLevel:"High", riskScore:Math.max(base.riskScore,70),
+        reasons:["Parent rule blocks the "+base.category+" category."].concat(base.reasons),
+        recommendation:"Restrict under the parent category rule.",
+        childMessage:"This category is blocked by Mama or Papa." });
+    }
+    if (catRule === "warn" && base.verdict === "allowed") {
+      return Object.assign({}, base, { verdict:"needs-parent", allowed:false, source:"category-rule",
+        riskLevel:"Medium", riskScore:Math.max(base.riskScore,30),
+        reasons:["Parent rule asks for review in the "+base.category+" category."].concat(base.reasons),
+        recommendation:"Parent review first under the category rule.",
+        childMessage:"Ask Mama or Papa first." });
+    }
+    if (options.level === "strict" && base.verdict === "allowed" && base.category === "fun") {
+      return Object.assign({}, base, { verdict:"needs-parent", allowed:false, source:"strict-level",
+        riskLevel:"Medium", riskScore:25,
+        reasons:["Strict protection asks a parent to approve fun channels first."].concat(base.reasons),
+        recommendation:"Parent approve this fun channel first.",
+        childMessage:"Ask Mama or Papa to approve this first." });
+    }
+    if (listMatch(input, options.allowList) && NEVER_ALLOW.indexOf(base.category) === -1 && base.verdict !== "blocked") {
+      return Object.assign({}, base, { verdict:"allowed", allowed:true, source:"parent-allow-list",
+        riskLevel:"Low", riskScore:Math.min(base.riskScore,10),
+        reasons:["This is on the parent allow list, and no never-allow danger was detected."].concat(base.reasons),
+        recommendation:"Parent-approved item. Review again if its content changes.",
+        alert:"No alert needed for this parent-approved item.",
+        childMessage:"Mama or Papa approved this one." });
+    }
+    return base;
+  }
+  function dashboardStats(history) {
+    var h = history || [], stats = { total:h.length, allowed:0, needsParent:0, blocked:0, last:null, topCategory:null };
+    var cats = {};
+    h.forEach(function (x) {
+      if (x.verdict === "allowed") stats.allowed++;
+      else if (x.verdict === "blocked") stats.blocked++;
+      else stats.needsParent++;
+      if (x.category) cats[x.category] = (cats[x.category] || 0) + 1;
+    });
+    stats.last = h[0] || null;
+    Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).slice(0,1).forEach(function(k){stats.topCategory=k;});
+    return stats;
+  }
+  function routineStatus(routines, now) {
+    routines = routines || {}; now = now || new Date();
+    var mins = now.getHours()*60 + now.getMinutes();
+    function toMins(v){ if(!v) return null; var p=String(v).split(":"); return (+p[0])*60+(+p[1]||0); }
+    var bed = toMins(routines.bedtime), school = toMins(routines.schoolStart), homework = toMins(routines.homework);
+    if (bed !== null && (mins >= bed || mins < 360)) return { active:"Bedtime", guidance:"Devices rest now. Charge outside the bedroom if possible." };
+    if (school !== null && mins >= school && mins < school + 360) return { active:"School time", guidance:"Learning only. New groups wait for a parent." };
+    if (homework !== null && mins >= homework && mins < homework + 120) return { active:"Homework time", guidance:"Homework and learning first, fun after." };
+    return { active:"Family time", guidance:"Normal parent rules apply. Review new groups together." };
+  }
+  function childRequest(childName, item, reason) {
+    return "Hello Mama/Papa, I am " + (childName || "your child") + ". Please can I open/join: " +
+      (item || "[paste link or name]") + "? Reason: " + (reason || "I want to learn / talk with friends") +
+      ". Please check it in Family Mode first. I will wait for your answer.";
+  }
+  function weeklyReport(profile, history, routines) {
+    var s = dashboardStats(history);
+    return "Family Mode weekly report\nChild: " + ((profile && profile.name) || "Not set") +
+      " (age " + ((profile && profile.age) || "9-12") + ")\nChecks: " + s.total +
+      " | Allowed: " + s.allowed + " | Needs Parent: " + s.needsParent + " | Blocked kindly: " + s.blocked +
+      "\nMost seen category: " + (s.topCategory || "none yet") +
+      "\nRoutine now: " + routineStatus(routines).active +
+      "\nNote: Mini App checks only what a parent pastes. No secret monitoring.";
+  }
+
+  var api = { classify: classify, checkLink: checkLink, checkAny: checkAny, checkWithRules: checkWithRules, dashboardStats: dashboardStats, routineStatus: routineStatus, childRequest: childRequest, weeklyReport: weeklyReport, organize: organize, ageMax: ageMax, registryReport: registryReport, registry: RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FamilyMode = api;
 })(typeof window !== "undefined" ? window : globalThis);
