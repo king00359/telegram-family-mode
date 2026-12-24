@@ -1,595 +1,323 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Family Mode — Is this link safe for my child?</title>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Family Mode — One safety check for parents</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  *{box-sizing:border-box}
-  :root{
-    --bg:#eef4f3;--surface:#ffffff;--surface2:#f4f8f7;--ink:#17313a;--muted:#5d747c;
-    --line:#dce8e5;--teal:#0f766e;--teal-dark:#0b5a54;--teal-soft:#e2f1ee;
-    --ok:#16794c;--ok-bg:#e4f4ea;--warn:#96660f;--warn-bg:#fdf1d7;
-    --block:#a33b3b;--block-bg:#fbe7e4;--radius:20px;
-    --shadow:0 8px 28px rgba(23,49,58,.08);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{--bg:#0d1b20;--surface:#15272e;--surface2:#1a3038;--ink:#ecf5f3;--muted:#a7bcbe;
-      --line:#27414a;--teal:#2dd4bf;--teal-dark:#5eead4;--teal-soft:#173b3a;
-      --ok:#6fe3a5;--ok-bg:#173a2a;--warn:#f5c86b;--warn-bg:#3d3117;
-      --block:#ff9d94;--block-bg:#402423;--shadow:none}
-  }
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-  .wrap{max-width:480px;margin:0 auto;padding:18px 14px 44px}
-  header{display:flex;gap:14px;align-items:center;padding:6px 2px 2px}
-  .logo{width:54px;height:54px;flex:0 0 auto;border-radius:16px;background:var(--teal-soft);
-    display:grid;place-items:center}
-  h1{font-size:25px;letter-spacing:-.02em;line-height:1.15;margin:0}
-  .sub{color:var(--muted);font-size:14.5px;line-height:1.45;margin:4px 0 0}
-  .trust{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 2px}
-  .trust span{font-size:12px;font-weight:600;color:var(--teal-dark);background:var(--teal-soft);
-    padding:5px 10px;border-radius:999px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px;margin:14px 0;box-shadow:var(--shadow)}
-  .card.hero{border-color:var(--teal);border-width:1.5px}
-  .card h2{font-size:17px;letter-spacing:-.01em;margin:0 0 6px;display:flex;align-items:center;gap:9px}
-  .card h2 svg{flex:0 0 auto}
-  .hint{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 12px}
-  .small{font-size:13px;color:var(--muted);line-height:1.55}
-  label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin:14px 0 7px}
-  select,input,textarea{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);
-    background:var(--surface2);color:var(--ink);font-size:16px;font-family:inherit}
-  input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
-  textarea{min-height:70px;resize:vertical}
-  button{width:100%;padding:14px;border:0;border-radius:13px;background:var(--teal);color:#fff;
-    font-weight:700;font-size:15.5px;font-family:inherit;cursor:pointer;margin-top:12px}
-  @media (prefers-color-scheme: dark){button{color:#06231f}}
-  button.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
-  button:active{opacity:.85}
-  button.checking{opacity:.75;pointer-events:none}
-  .result{scroll-margin-top:16px}
-  .result.flash{outline:3px solid var(--teal);outline-offset:2px}
-  .live-note{font-size:13px;font-weight:700;color:var(--teal-dark);margin:10px 0 0;min-height:18px}
-  .row{display:flex;gap:8px}.row>*{flex:1}
-  .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
-  .step{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:11px 9px;text-align:center}
-  .step b{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 7px;border-radius:50%;
-    background:var(--teal);color:#fff;font-size:13px}
-  @media (prefers-color-scheme: dark){.step b{color:#06231f}}
-  .step span{font-size:12.5px;line-height:1.4;color:var(--muted);display:block}
-  .segmented{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);
-    border-radius:13px;padding:4px}
-  .segmented button{margin:0;padding:10px 4px;background:transparent;color:var(--muted);border-radius:9px}
-  .segmented button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.12)}
-  .langrow{display:flex;gap:6px;flex-wrap:wrap}
-  .langrow button{width:auto;flex:1 1 30%;padding:9px 4px;font-size:13.5px;margin-top:0;
-    background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
-  .langrow button.active{background:var(--teal-soft);color:var(--teal-dark);border-color:var(--teal)}
-  .pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
-    background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:800;letter-spacing:.04em}
-  .pill.off{background:var(--warn-bg);color:var(--warn)}
-  .pill i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .chips button{width:auto;margin:0;padding:8px 12px;font-size:13px;font-weight:600;
-    background:var(--surface2);color:var(--muted);border:1px solid var(--line);border-radius:999px}
-  .result{border-radius:15px;padding:15px;margin-top:14px;line-height:1.55;font-size:14.5px}
-  .result.allowed{background:var(--ok-bg)}
-  .result.needs-parent{background:var(--warn-bg)}
-  .result.blocked{background:var(--block-bg)}
-  .result .verdict{font-size:16.5px;font-weight:800;margin:0 0 4px}
-  .result ul{margin:8px 0;padding-left:19px}
-  .result li{margin:4px 0}
-  .result p{margin:7px 0}
-  .meter{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin:9px 0 4px}
-  .meter i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .35s}
-  .result.needs-parent .meter i{background:var(--warn)}
-  .result.blocked .meter i{background:var(--block)}
-  .riskline{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
-  .chat{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
-  .chat:last-child{border-bottom:0;padding-bottom:2px}
-  .ava{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 auto}
-  .name{font-weight:700;font-size:15px}.msg{color:var(--muted);font-size:13px}
-  .badge{margin-left:auto;background:var(--teal-soft);color:var(--teal-dark);border-radius:999px;
-    padding:3px 9px;font-size:12px;font-weight:700}
-  .alert{background:var(--warn-bg);border-color:transparent}
-  .honest{background:var(--surface2)}
-  footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6;padding:8px 10px 0}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 4.5 5v6c0 4.8 3.2 8.6 7.5 10.5C16.3 19.6 19.5 15.8 19.5 11V5L12 2.5Z" fill="#0f766e"/><path d="m8.6 11.8 2.3 2.3 4.5-4.6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </div>
-    <div>
-      <h1>Family Mode</h1>
-      <p class="sub" id="t-subtitle">Is this channel safe for my child? Check in seconds, calmly.</p>
-    </div>
-  </header>
-  <div class="trust"><span>Visible helper</span><span>No secret monitoring</span><span>Free parent tester version</span></div>
+*{box-sizing:border-box}:root{--bg:#eef4f3;--surface:#fff;--surface2:#f4f8f7;--ink:#17313a;--muted:#5d747c;--line:#dce8e5;--teal:#0f766e;--teal-dark:#0b5a54;--teal-soft:#e2f1ee;--ok:#16794c;--ok-bg:#e4f4ea;--warn:#96660f;--warn-bg:#fdf1d7;--block:#a33b3b;--block-bg:#fbe7e4;--radius:20px;--shadow:0 8px 28px rgba(23,49,58,.08)}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b20;--surface:#15272e;--surface2:#1a3038;--ink:#ecf5f3;--muted:#a7bcbe;--line:#27414a;--teal:#2dd4bf;--teal-dark:#5eead4;--teal-soft:#173b3a;--ok:#6fe3a5;--ok-bg:#173a2a;--warn:#f5c86b;--warn-bg:#3d3117;--block:#ff9d94;--block-bg:#402423;--shadow:none}}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:480px;margin:auto;padding:18px 14px 44px}header{display:flex;gap:14px;align-items:center}
+.logo{width:54px;height:54px;border-radius:16px;background:var(--teal-soft);display:grid;place-items:center;flex:0 0 auto}
+h1{font-size:25px;margin:0;letter-spacing:-.02em}.sub{color:var(--muted);font-size:14.5px;line-height:1.45;margin:4px 0 0}
+.trust{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 2px}.trust span{font-size:12px;font-weight:600;color:var(--teal-dark);background:var(--teal-soft);padding:5px 10px;border-radius:999px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.card.hero{border-color:var(--teal);border-width:1.5px}.card h2{font-size:18px;margin:0 0 6px}.hint,.small{color:var(--muted);font-size:13.5px;line-height:1.55}.hint{margin:0 0 12px}
+label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin:14px 0 7px}
+select,input,textarea{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:16px;font-family:inherit}
+textarea{min-height:76px;resize:vertical}input:focus,textarea:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px}
+button{width:100%;padding:14px;border:0;border-radius:13px;background:var(--teal);color:#fff;font-weight:700;font-size:15.5px;font-family:inherit;cursor:pointer;margin-top:12px}
+@media(prefers-color-scheme:dark){button{color:#06231f}}button.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}button.checking{opacity:.75;pointer-events:none}
+.nav{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin:14px 0 0}
+.nav button{margin:0;padding:11px 4px;background:transparent;color:var(--muted);border-radius:10px}.nav button.active{background:var(--teal-soft);color:var(--teal-dark)}
+.segmented,.langrow{display:flex;gap:6px;flex-wrap:wrap}.segmented{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:4px}
+.segmented button{flex:1;margin:0;padding:10px 4px;background:transparent;color:var(--muted);border-radius:9px}.segmented button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+.langrow button{width:auto;flex:1 1 30%;padding:9px 4px;font-size:13.5px;margin:0;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}.langrow button.active{background:var(--teal-soft);color:var(--teal-dark);border-color:var(--teal)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chips button{width:auto;margin:0;padding:8px 12px;font-size:13px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);border-radius:999px}
+.live-note{font-size:13px;font-weight:700;color:var(--teal-dark);margin:10px 0 0;min-height:18px}
+.result{border-radius:15px;padding:15px;margin-top:14px;line-height:1.55;font-size:14.5px;scroll-margin-top:16px}.result.flash{outline:3px solid var(--teal);outline-offset:2px}
+.result.allowed{background:var(--ok-bg)}.result.needs-parent{background:var(--warn-bg)}.result.blocked{background:var(--block-bg)}
+.result .verdict{font-size:17px;font-weight:800;margin:0 0 4px}.result ul{margin:8px 0;padding-left:19px}.result p{margin:7px 0}
+.meter{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin:9px 0 4px}.meter i{display:block;height:100%;background:var(--ok)}
+.result.needs-parent .meter i{background:var(--warn)}.result.blocked .meter i{background:var(--block)}
+.riskline{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
+.pill{display:inline-flex;gap:7px;align-items:center;padding:6px 12px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:800}.pill.off{background:var(--warn-bg);color:var(--warn)}
+.code{font-size:26px;font-weight:800;letter-spacing:.14em;text-align:center;background:var(--teal-soft);color:var(--teal-dark);border-radius:14px;padding:16px;margin:12px 0}
+.summary{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.6;font-size:14px}
+.chat{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}.chat:last-child{border:0}
+.ava{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:800;color:#fff}.name{font-weight:700}.msg{color:var(--muted);font-size:13px}.badge{margin-left:auto;background:var(--teal-soft);color:var(--teal-dark);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700}
+[hidden]{display:none!important}footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+</style></head><body><div class="wrap">
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 4.5 5v6c0 4.8 3.2 8.6 7.5 10.5C16.3 19.6 19.5 15.8 19.5 11V5L12 2.5Z" fill="#0f766e"/><path d="m8.6 11.8 2.3 2.3 4.5-4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+<div><h1>Family Mode</h1><p class="sub" id="t-subtitle">One calm safety check for parents. Paste anything — get one clear answer.</p></div></header>
+<div class="trust"><span>Visible helper</span><span>No secret monitoring</span><span>No phone number collected</span></div>
 
-  <section class="card">
-    <h2 id="t-steps-title">Easy setup in 3 steps</h2>
-    <div class="steps">
-      <div class="step"><b>1</b><span id="t-step1">Choose your child's age</span></div>
-      <div class="step"><b>2</b><span id="t-step2">Paste a link, group or message</span></div>
-      <div class="step"><b>3</b><span id="t-step3">Follow the calm guidance</span></div>
-    </div>
-    <label id="t-language">Language</label>
-    <div class="langrow" id="langs">
-      <button data-lang="en" class="active">English</button>
-      <button data-lang="ha">Hausa</button>
-      <button data-lang="yo">Yorùbá</button>
-      <button data-lang="ig">Igbo</button>
-      <button data-lang="pcm">Pidgin</button>
-    </div>
-    <p class="small" id="t-lang-note" style="margin:9px 0 0">Labels are translated first; full native-speaker review comes before public launch.</p>
-    <label id="t-age">Child age band</label>
-    <div class="segmented" id="ages">
-      <button data-age="6-8">6–8</button>
-      <button data-age="9-12" class="active">9–12</button>
-      <button data-age="13-15">13–15</button>
-    </div>
-    <div style="margin-top:16px"><span class="pill" id="status"><i></i><span id="status-text">FAMILY MODE ON</span></span></div>
-    <label for="pin" id="t-pin-label">Parent PIN to change settings (demo PIN: 1234)</label>
-    <input id="pin" inputmode="numeric" autocomplete="off" placeholder="1234">
-    <button id="toggle" class="secondary">Turn Family Mode OFF (parent only)</button>
-    <p class="small" id="t-pin-note" style="margin:9px 0 0">The child cannot change settings without the parent PIN. This helper is visible — no secret monitoring.</p>
-  </section>
+<nav class="nav" aria-label="Family Mode screens">
+<button id="nav-check" class="active">✓ Check</button><button id="nav-setup">⚙ Setup</button><button id="nav-more">More</button>
+</nav>
 
-  <section class="card hero">
-    <h2><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/></svg><span id="t-link-title">Link &amp; Group Risk Checker</span></h2>
-    <p class="hint" id="t-link-hint">We check scam, adult, gambling, unknown-group and suspicious-link patterns in what you paste. We do not open the link or join the group.</p>
-    <label for="link" id="t-link-label" style="margin-top:0">Paste a Telegram group, channel, bot or website link</label>
-    <input id="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="t.me/example or https://…">
-    <button id="check-link">Check link risk</button>
-    <div class="chips">
-      <button data-link-example="t.me/maths_homework_help" id="t-ex-safe">Safe learning link</button>
-      <button data-link-example="t.me/+UnknownInvite123" id="t-ex-invite">Unknown invite</button>
-      <button data-link-example="t.me/FreeCryptoAirdropBot" id="t-ex-scam">Scam bot example</button>
-    </div>
-    <p class="live-note" id="link-live" aria-live="polite">Ready — paste a link and the result will appear automatically.</p>
-    <div id="link-result" class="result needs-parent" role="status" aria-live="polite">Waiting for a link…</div>
-  </section>
+<main id="screen-check">
+<section class="card hero">
+<h2 id="t-check-title">One safety check</h2>
+<p class="hint" id="t-check-hint">Paste a Telegram link, group, channel, bot, message or bad words. One button, one result: Allowed, Needs Parent, or Blocked kindly.</p>
+<label id="t-age">Child age band</label>
+<div class="segmented" id="ages"><button data-age="6-8">6–8</button><button data-age="9-12" class="active">9–12</button><button data-age="13-15">13–15</button></div>
+<label for="check-input" id="t-input-label">Paste link, group, bot, message or words</label>
+<textarea id="check-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Example: t.me/example, a group name, or a message…"></textarea>
+<button id="check-button">Check safety</button>
+<div class="chips">
+<button data-example="t.me/maths_homework_help">Safe learning</button>
+<button data-example="t.me/+UnknownInvite123">Unknown invite</button>
+<button data-example="t.me/FreeCryptoAirdropBot">Scam bot</button>
+<button data-example="Free betting bonus, join now!">Bad message</button>
+</div>
+<p class="live-note" id="check-live" aria-live="polite">Ready — paste anything and the one result will appear automatically.</p>
+<div id="check-result" class="result needs-parent" role="status" aria-live="polite">Waiting for something to check…</div>
+</section>
 
-  <section class="card">
-    <h2 id="t-check-title">Check a channel or message</h2>
-    <label for="test" id="t-check-label" style="margin-top:0">Paste the channel name or message title</label>
-    <textarea id="test">Free betting bonus, join now!</textarea>
-    <button id="check">Check safety</button>
-    <div class="row">
-      <button class="secondary" data-example="Maths homework help and science videos" id="t-ex-learning">Learning example</button>
-      <button class="secondary" data-example="18+ adult dating channel" id="t-ex-unsafe">Unsafe example</button>
-    </div>
-    <div id="result" class="result needs-parent" role="status" aria-live="polite">Ready.</div>
-  </section>
+<section class="card"><h2>Parent alert preview</h2><p class="small" id="alert" style="margin:0">No alert yet. Blocked or unsure items appear here calmly, without shaming the child.</p></section>
+</main>
 
-  <section class="card">
-    <h2 id="t-folders">Smart folders demo</h2>
-    <div id="folders"></div>
-  </section>
+<main id="screen-setup" hidden>
+<section class="card hero">
+<h2>Parent setup</h2>
+<p class="hint">Set up protection for one child. This demo saves only on this phone/browser — nothing is sent to a server.</p>
+<label for="setup-name">Child first name or nickname</label>
+<input id="setup-name" autocomplete="off" placeholder="Example: Amina">
+<label>Child age band</label>
+<div class="segmented" id="setup-ages"><button data-setup-age="6-8">6–8</button><button data-setup-age="9-12" class="active">9–12</button><button data-setup-age="13-15">13–15</button></div>
+<label for="setup-place">Place — country / city (optional)</label>
+<input id="setup-place" autocomplete="off" placeholder="Example: Nigeria, Lagos">
+<label for="setup-phone">Child phone type</label>
+<select id="setup-phone"><option>Android</option><option>iPhone</option><option>Tablet</option><option>Shared family phone</option><option>No phone yet</option></select>
+<label for="setup-relation">Your relationship</label>
+<select id="setup-relation"><option>Mother</option><option>Father</option><option>Guardian</option><option>Grandparent</option><option>Other trusted adult</option></select>
+<label for="setup-level">Protection level</label>
+<select id="setup-level"><option value="balanced">Balanced — warn and ask parent</option><option value="strict">Strict — block danger, ask parent for unknown</option><option value="gentle">Gentle — mostly warn and guide</option></select>
+<button id="setup-save">Save setup &amp; create pairing code</button>
+<p class="live-note" id="setup-status" aria-live="polite"></p>
+<div id="setup-summary" class="summary" hidden></div>
+<div id="pairing-box" hidden>
+<label>Parent–child pairing code (demo)</label>
+<div class="code" id="pairing-code">----</div>
+<p class="small">In the full app, the parent enters this code on the child’s visible helper app, with parent consent, and sets a private parent PIN. The child cannot change settings without that PIN.</p>
+</div>
+</section>
 
-  <section class="card alert">
-    <h2 id="t-alert-title">Parent alert preview</h2>
-    <p class="small" id="alert" style="margin:0;color:inherit">No alert yet. Blocked or unsure items appear here calmly, without shaming the child.</p>
-  </section>
+<section class="card">
+<h2>Why we do not ask for a phone number</h2>
+<p class="small" style="margin:0">Tracking a child by their Telegram phone number alone is not possible or allowed: a Mini App cannot read another person’s Telegram account, chats, groups or exposure from a number, and collecting numbers for secret tracking would break parent trust and platform rules. The correct route is pairing with consent — parent setup here, a visible helper on the child’s device, parent PIN control, and calm alerts. This demo collects no phone number.</p>
+</section>
 
-  <section class="card">
-    <h2 id="t-waitlist-title">Join the parent tester waitlist</h2>
-    <p class="hint" id="t-waitlist-note">Version 1 is free for testers. Copy this message and send it to us, or share it with another parent.</p>
-    <textarea id="waitlist" readonly></textarea>
-    <button id="copy">Copy waitlist message</button>
-    <button id="share" class="secondary">Share with another parent</button>
-    <p class="small" id="copy-status" aria-live="polite"></p>
-  </section>
+<section class="card">
+<h2>Parent control</h2>
+<p><span class="pill" id="status"><span id="status-text">FAMILY MODE ON</span></span></p>
+<label for="pin">Parent PIN to change settings (demo PIN: 1234)</label>
+<input id="pin" inputmode="numeric" autocomplete="off" placeholder="1234">
+<button id="toggle" class="secondary">Turn Family Mode OFF (parent only)</button>
+<p class="small">Demo PIN only. In the full app each parent creates a private PIN.</p>
+</section>
+</main>
 
-  <section class="card honest">
-    <h2 id="t-honest-title">Honest limits</h2>
-    <p class="small" id="t-honest" style="margin:0">This Mini App checks only the link, group name or message a parent pastes here. It cannot secretly monitor all of Telegram, and it cannot by itself restrict other groups, apps or websites on a child's phone — no filter can block everything, because new groups, new slang, borrowed phones and other apps can bypass checks. Full restriction needs the native Android helper later, installed visibly with parent consent and locked with the parent's own PIN. No token, no wallet, no token sale, no secret monitoring. Concept prototype, not affiliated with Telegram.</p>
-  </section>
-  <footer>Family Mode · Parent guide &amp; checker inside Telegram<br>Visible helper · Parent in control</footer>
+<main id="screen-more" hidden>
+<section class="card"><h2 id="t-language">Language</h2>
+<div class="langrow" id="langs"><button data-lang="en" class="active">English</button><button data-lang="ha">Hausa</button><button data-lang="yo">Yorùbá</button><button data-lang="ig">Igbo</button><button data-lang="pcm">Pidgin</button></div>
+<p class="small">Main labels are translated first; full native-speaker review comes before public launch.</p></section>
+
+<section class="card"><h2>Smart folders demo</h2><div id="folders"></div></section>
+
+<section class="card"><h2>Join the parent tester waitlist</h2>
+<p class="hint">Version 1 is free for testers. Copy this message and send it to us, or share it with another parent.</p>
+<textarea id="waitlist" readonly></textarea>
+<button id="copy">Copy waitlist message</button>
+<button id="share" class="secondary">Share with another parent</button>
+<p class="small" id="copy-status" aria-live="polite"></p></section>
+
+<section class="card"><h2>Honest limits</h2>
+<p class="small" style="margin:0">This Mini App checks only what a parent pastes here. It cannot secretly monitor all of Telegram, track by phone number, or by itself restrict other groups, apps or websites. No filter blocks everything. Full restriction needs the visible native helper later, installed with parent consent and locked with the parent’s own PIN. No token, no wallet, no secret monitoring. Concept prototype, not affiliated with Telegram.</p></section>
+</main>
+<footer>Family Mode · One check · Parent in control<br>Visible helper · No secret monitoring</footer>
 </div>
 
-<script src="logic.js?v=20261224-v2-2"></script>
+<script src="logic.js?v=20261224-v3-0"></script>
 <script>
-// Fallback: if logic.js is blocked or an old cached copy without checkLink
-// loads in Telegram WebView, provide a minimal safe checker so paste/click
-// never silently does nothing. Unknown always = Needs Parent.
+// Fallback if logic.js is blocked/stale in Telegram WebView: one minimal
+// unified checker so paste/click never silently does nothing.
 (function(){
-  var fm = window.FamilyMode;
-  if (fm && typeof fm.checkLink === "function" && typeof fm.classify === "function") return;
-  function has(t, words){ return words.some(function(w){ return t.indexOf(w) !== -1; }); }
-  function classify(text, band, on){
-    var t = String(text||"").toLowerCase();
-    if (!t.trim()) return {verdict:"needs-parent",allowed:false,category:"empty",reason:"Nothing was pasted yet.",childMessage:"Ask Mama or Papa to check this with you."};
-    if (has(t,["porn","adult","18+","xxx","nsfw","betting","casino","fuck","send your photo","keep this secret"]))
-      return {verdict:"blocked",allowed:false,category:"unsafe",reason:"Unsafe words were detected.",childMessage:"This is not for your age yet. Ask Mama or Papa."};
-    if (has(t,["airdrop","free crypto","double your money","send otp","send your bvn","claim your prize"]))
-      return {verdict:"needs-parent",allowed:false,category:"scam",reason:"Scam signs were detected. A parent should review first.",childMessage:"Let us ask Mama or Papa first."};
-    if (has(t,["maths","math","homework","science","school","lesson","family","mama","papa","football","cartoon"]))
-      return {verdict:"allowed",allowed:true,category:"learning",reason:"This looks suitable. Parents can still review new channels.",childMessage:"Safe to open. Enjoy learning!"};
-    return {verdict:"needs-parent",allowed:false,category:"unknown",reason:"Unknown — a parent should review first.",childMessage:"We are not sure about this one yet. Ask Mama or Papa."};
-  }
-  function checkLink(input, band, on){
-    var raw=String(input||"").trim(), t=raw.toLowerCase();
-    function out(verdict,level,score,cat,reason,rec,child){
-      return {verdict:verdict,allowed:verdict==="allowed",riskLevel:level,riskScore:score,category:cat,kind:"fallback",
-        reasons:[reason],recommendation:rec,childMessage:child,
-        alert: verdict==="allowed" ? "No alert needed for this link." : "Parent alert: "+level+" risk ("+cat+"). "+reason};
-    }
-    if(!raw) return out("needs-parent","Unknown",0,"empty","Nothing was pasted yet. Paste a link first.","Paste a link to check it.","Ask Mama or Papa to check this link with you.");
-    if(has(t,["airdrop","free crypto","free money","double your","guaranteed profit","connect wallet","seed phrase","send otp","enter otp","send bvn",".apk","claim now"]))
-      return out("blocked","High",80,"scam","Free-money / wallet / code / download scam pattern.","Restrict: do not open, do not enter codes or connect a wallet.","This link is not safe for you. Tell Mama or Papa.");
-    if(has(t,["porn","adult","18+","xxx","nsfw","onlyfans","casino","betting","bet9ja","sportybet","aviator","jackpot"]))
-      return out("blocked","High",80,"adult-or-gambling","Adult or gambling signals in the link.","Restrict: do not let your child open or join this.","This link is not safe for you. Tell Mama or Papa.");
-    if(t.indexOf("t.me/+")!==-1 || t.indexOf("joinchat")!==-1)
-      return out("needs-parent","Medium",35,"unknown-group","Private invite link — content cannot be seen before joining.","Parent review first before your child joins.","We are not sure about this link yet. Ask Mama or Papa first.");
-    if(has(t,["maths","math","homework","science","school","lesson","reading","family","library","education","cartoon","football"]))
-      return out("allowed","Low",0,"learning","Clear learning/family purpose, no danger patterns found.","Looks suitable. Still review new groups together first.","Safe to open with Mama or Papa nearby.");
-    return out("needs-parent","Medium",20,"unknown-link","Unknown link with no clear safe purpose.","Parent review first: open it yourself before your child joins.","We are not sure about this link yet. Ask Mama or Papa first.");
-  }
-  function organize(chats, on){
-    var f={Family:[],Learning:[],Fun:[],"Needs Parent":[]};
-    (chats||[]).forEach(function(c){
-      if(c.type==="unsafe") f["Needs Parent"].push(c);
-      else if(c.type==="family") f.Family.push(c);
-      else if(c.type==="learning") f.Learning.push(c);
-      else f.Fun.push(c);
-    });
-    return f;
-  }
-  window.FamilyMode = { classify: classify, checkLink: checkLink, organize: organize,
-    ageMax: function(b){ return {"6-8":8,"9-12":12,"13-15":15}[b]||12; }, fallback: true };
+ var fm=window.FamilyMode;
+ if(fm&&typeof fm.checkAny==="function")return;
+ function has(t,w){return w.some(function(x){return t.indexOf(x)!==-1;});}
+ function out(v,level,score,cat,reason,rec,child){return{verdict:v,allowed:v==="allowed",source:"fallback",category:cat,kind:"fallback",riskLevel:level,riskScore:score,reasons:[reason],recommendation:rec,childMessage:child,alert:v==="allowed"?"No alert needed.":"Parent alert: "+level+" risk ("+cat+"). "+reason};}
+ function checkAny(input){
+  var raw=String(input||"").trim(),t=raw.toLowerCase();
+  if(!raw)return out("needs-parent","Unknown",0,"empty","Nothing was pasted yet.","Paste a link, group, message or words to check.","Ask Mama or Papa to check this with you.");
+  if(has(t,["airdrop","free crypto","double your","connect wallet","seed phrase","send otp","send bvn",".apk","porn","adult","18+","casino","betting","fuck","send your photo","keep this secret"]))
+   return out("blocked","High",80,"unsafe","Danger pattern detected.","Restrict: do not open or join. Do not enter codes, connect a wallet or send money.","This is not safe for you. Tell Mama or Papa.");
+  if(has(t,["t.me/+","joinchat","unknown"]))return out("needs-parent","Medium",35,"unknown-group","Unknown invite/group cannot be seen before joining.","Parent review first.","Ask Mama or Papa first.");
+  if(has(t,["maths","math","homework","science","school","lesson","family","mama","papa","football","cartoon"]))
+   return out("allowed","Low",0,"learning","Clear learning/family purpose, no danger patterns found.","Looks suitable. Still review new groups together first.","Safe to open with Mama or Papa nearby.");
+  return out("needs-parent","Medium",20,"unknown","Unknown — a parent should review first.","Parent review first before your child opens or joins it.","Ask Mama or Papa first.");
+ }
+ window.FamilyMode={checkAny:checkAny,organize:function(chats){var f={Family:[],Learning:[],Fun:[],"Needs Parent":[]};(chats||[]).forEach(function(c){if(c.type==="unsafe")f["Needs Parent"].push(c);else if(c.type==="family")f.Family.push(c);else if(c.type==="learning")f.Learning.push(c);else f.Fun.push(c);});return f;},fallback:true};
 })();
 </script>
-
 <script>
-(function () {
-  "use strict";
-  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+(function(){
+"use strict";
+var tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
+if(tg){try{tg.ready();tg.expand();}catch(e){}}
+var I18N={
+ en:{subtitle:"One calm safety check for parents. Paste anything — get one clear answer.",checkTitle:"One safety check",checkHint:"Paste a Telegram link, group, channel, bot, message or bad words. One button, one result: Allowed, Needs Parent, or Blocked kindly.",age:"Child age band",input:"Paste link, group, bot, message or words",check:"Check safety",allowed:"✓ Allowed",needs:"● Needs Parent",blocked:"◆ Blocked kindly",why:"Why",advice:"Parent advice",child:"Child sees:",risk:"Risk"},
+ ha:{subtitle:"Duba tsaro guda ɗaya ga iyaye. Manna komai — ka samu amsa guda ɗaya bayyananne.",checkTitle:"Duba tsaro guda ɗaya",checkHint:"Manna link na Telegram, group, channel, bot, saƙo ko munanan kalmomi. Maɓalli guda ɗaya, sakamako guda ɗaya.",age:"Shekarun yaro",input:"Manna link, group, bot, saƙo ko kalmomi",check:"Duba tsaro",allowed:"✓ An yarda",needs:"● Sai iyaye",blocked:"◆ An toshe cikin ladabi",why:"Dalili",advice:"Shawarar iyaye",child:"Abin da yaro zai gani:",risk:"Haɗari"},
+ yo:{subtitle:"Àyẹ̀wò ààbò kan fún òbí. Lẹ́ ohunkóhun síbí — gba ìdáhùn kan tó ṣe kedere.",checkTitle:"Àyẹ̀wò ààbò kan",checkHint:"Lẹ́ link Telegram, group, channel, bot, ìránṣẹ́ tàbí ọ̀rọ̀ búburú síbí. Bọ́tìnnì kan, èsì kan.",age:"Ọjọ́ orí ọmọ",input:"Lẹ́ link, group, bot, ìránṣẹ́ tàbí ọ̀rọ̀ síbí",check:"Ṣàyẹ̀wò ààbò",allowed:"✓ Ó dára",needs:"● Ó nílò òbí",blocked:"◆ A dènà pẹ̀lú ìfẹ́",why:"Ìdí",advice:"Ìmọ̀ràn òbí",child:"Ohun tí ọmọ yóò rí:",risk:"Ewu"},
+ ig:{subtitle:"Otu nyocha nchekwa maka nne na nna. Mado ihe ọ bụla — nweta otu azịza doro anya.",checkTitle:"Otu nyocha nchekwa",checkHint:"Mado link Telegram, group, channel, bot, ozi ma ọ bụ okwu ọjọọ. Otu bọtịnụ, otu nsonaazụ.",age:"Afọ nwa",input:"Mado link, group, bot, ozi ma ọ bụ okwu",check:"Lelee nchekwa",allowed:"✓ E kwere",needs:"● Ọ chọrọ nne na nna",blocked:"◆ E gbochiri n'ịhụnanya",why:"Ihe kpatara",advice:"Ndụmọdụ nne na nna",child:"Ihe nwa ga-ahụ:",risk:"Ihe egwu"},
+ pcm:{subtitle:"One calm safety check for parents. Paste anything — get one clear answer.",checkTitle:"One safety check",checkHint:"Paste Telegram link, group, channel, bot, message or bad words. One button, one result.",age:"Pikin age band",input:"Paste link, group, bot, message or words",check:"Check safety",allowed:"✓ Allowed",needs:"● Needs Parent",blocked:"◆ Blocked kindly",why:"Why",advice:"Parent advice",child:"Wetin pikin go see:",risk:"Risk"}
+};
+var state={on:true,age:"9-12",lang:"en",setupAge:"9-12"};
+var chats=[{name:"Mama",type:"family",unread:2},{name:"Maths Class",type:"learning",unread:5},{name:"Football Fans",type:"fun",unread:99},{name:"Unknown Channel",type:"unsafe",unread:12}];
+function $(id){return document.getElementById(id);}
+function t(){return I18N[state.lang]||I18N.en;}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function verdictLabel(v){var d=t();return v==="allowed"?d.allowed:v==="blocked"?d.blocked:d.needs;}
+function haptic(){if(tg&&tg.HapticFeedback){try{tg.HapticFeedback.impactOccurred("light");}catch(e){}}}
+function storageGet(k){try{return window.localStorage?window.localStorage.getItem(k):null;}catch(e){return null;}}
+function storageSet(k,v){try{if(window.localStorage)window.localStorage.setItem(k,v);return true;}catch(e){return false;}}
 
-  var I18N = {
-    en: { subtitle:"Is this channel safe for my child? Check in seconds, calmly.", language:"Language",
-      langNote:"Labels are translated first; full native-speaker review comes before public launch.",
-      age:"Child age band", pinLabel:"Parent PIN to change settings (demo PIN: 1234)",
-      pinNote:"The child cannot change settings without the parent PIN. This helper is visible — no secret monitoring.",
-      checkTitle:"Check a channel or message", checkLabel:"Paste the channel name or message title",
-      check:"Check safety", exLearning:"Learning example", exUnsafe:"Unsafe example",
-      folders:"Smart folders demo", alertTitle:"Parent alert preview",
-      waitlistTitle:"Join the parent tester waitlist",
-      waitlistNote:"Version 1 is free for testers. Copy this message and send it to us, or share it with another parent.",
-      copy:"Copy waitlist message", share:"Share with another parent",
-      honestTitle:"Honest limits",
-      on:"FAMILY MODE ON", off:"FAMILY MODE OFF",
-      turnOff:"Turn Family Mode OFF (parent only)", turnOn:"Turn Family Mode ON (parent only)",
-      allowed:"✓ Allowed", needsParent:"● Needs Parent", blocked:"◆ Blocked kindly",
-      childSees:"Child sees:", copied:"Copied. Paste it in our chat to join.",
-      pinWrong:"Parent PIN required (demo: 1234)." },
-    ha: { subtitle:"Wannan tashar ta dace da yarona? Duba cikin sakan, cikin natsuwa.", language:"Harshe",
-      langNote:"An fassara lakabi tukuna; cikakken binciken masu jin harshe zai zo kafin kaddamarwa.",
-      age:"Shekarun yaro", pinLabel:"PIN na iyaye don canza saituna (demo: 1234)",
-      pinNote:"Yaro ba zai iya canza saituna ba tare da PIN na iyaye ba. Wannan taimako a bayyane yake — babu sa ido a ɓoye.",
-      checkTitle:"Duba tasha ko saƙo", checkLabel:"Manna sunan tasha ko taken saƙo",
-      check:"Duba tsaro", exLearning:"Misalin karatu", exUnsafe:"Misalin haɗari",
-      folders:"Misalin manyan fayiloli", alertTitle:"Misalin faɗakarwar iyaye",
-      waitlistTitle:"Shiga jerin masu gwaji iyaye",
-      waitlistNote:"Sigar 1 kyauta ce ga masu gwaji. Kwafi wannan saƙo ka aiko mana, ko ka raba da wani iyaye.",
-      copy:"Kwafi saƙon jeri", share:"Raba da wani iyaye",
-      honestTitle:"Iyaka ta gaskiya",
-      on:"FAMILY MODE A KUNNE", off:"FAMILY MODE A KASHE",
-      turnOff:"Kashe Family Mode (iyaye kaɗai)", turnOn:"Kunna Family Mode (iyaye kaɗai)",
-      allowed:"✓ An yarda", needsParent:"● Sai iyaye", blocked:"◆ An toshe cikin ladabi",
-      childSees:"Abin da yaro zai gani:", copied:"An kwafi. Manna shi a hirarmu don shiga.",
-      pinWrong:"Ana buƙatar PIN na iyaye (demo: 1234)." },
-    yo: { subtitle:"Ṣé ikanni yìí dára fún ọmọ mi? Ṣàyẹ̀wò ní ìṣẹ́jú díẹ̀, pẹ̀lú ìfọ̀kànbalẹ̀.", language:"Èdè",
-      langNote:"Àmì ni a túmọ̀ kọ́kọ́; àyẹ̀wò àwọn tí ó mọ èdè dáadáa yóò wá ṣáájú ìfilọ́lẹ̀.",
-      age:"Ọjọ́ orí ọmọ", pinLabel:"PIN òbí láti yí ètò padà (demo: 1234)",
-      pinNote:"Ọmọ kò lè yí ètò padà láìsí PIN òbí. Olùrànlọ́wọ́ yìí hàn gbangba — kò sí ìṣọ́ ìkọ̀kọ̀.",
-      checkTitle:"Ṣàyẹ̀wò ikanni tàbí ìránṣẹ́", checkLabel:"Lẹ́ orúkọ ikanni tàbí àkọlé ìránṣẹ́ síbí",
-      check:"Ṣàyẹ̀wò ààbò", exLearning:"Àpẹẹrẹ ẹ̀kọ́", exUnsafe:"Àpẹẹrẹ ewu",
-      folders:"Àpẹẹrẹ fóldà ọlọ́gbọ́n", alertTitle:"Àpẹẹrẹ ìkìlọ̀ òbí",
-      waitlistTitle:"Darapọ̀ mọ́ àkójọ àwọn òbí olùdánwò",
-      waitlistNote:"Ẹ̀yà 1 ọ̀fẹ́ ni fún olùdánwò. Da ìránṣẹ́ yìí kọ kí o fi ránṣẹ́ sí wa, tàbí pín pẹ̀lú òbí mìíràn.",
-      copy:"Da ìránṣẹ́ àkójọ kọ", share:"Pín pẹ̀lú òbí mìíràn",
-      honestTitle:"Ààlà òtítọ́",
-      on:"FAMILY MODE Ń ṢIṢẸ́", off:"FAMILY MODE DÁWỌ́ DÚRÓ",
-      turnOff:"Pa Family Mode (òbí nìkan)", turnOn:"Tan Family Mode (òbí nìkan)",
-      allowed:"✓ Ó dára", needsParent:"● Ó nílò òbí", blocked:"◆ A dènà pẹ̀lú ìfẹ́",
-      childSees:"Ohun tí ọmọ yóò rí:", copied:"A ti da kọ. Lẹ́ ẹ sí ìjíròrò wa láti darapọ̀.",
-      pinWrong:"PIN òbí ni a nílò (demo: 1234)." },
-    ig: { subtitle:"Ọwa a ọ dị mma maka nwa m? Lelee n'ime sekọnd, n'udo.", language:"Asụsụ",
-      langNote:"E bu ụzọ tụgharịa akara; nyocha ndị na-asụ asụsụ ga-abịa tupu mmalite ọha.",
-      age:"Afọ nwa", pinLabel:"PIN nne na nna iji gbanwee ntọala (demo: 1234)",
-      pinNote:"Nwa enweghị ike ịgbanwe ntọala na-enweghị PIN nne na nna. Onye enyemaka a pụtara ìhè — enweghị nlekota nzuzo.",
-      checkTitle:"Lelee ọwa ma ọ bụ ozi", checkLabel:"Mado aha ọwa ma ọ bụ isi okwu ozi",
-      check:"Lelee nchekwa", exLearning:"Ihe atụ mmụta", exUnsafe:"Ihe atụ ihe egwu",
-      folders:"Ihe atụ folda amamihe", alertTitle:"Ihe atụ ọkwa nne na nna",
-      waitlistTitle:"Sonye na ndepụta ndị nne na nna na-anwale",
-      waitlistNote:"Ụdị 1 bụ n'efu maka ndị na-anwale. Detuo ozi a zipụ anyị, ma ọ bụ kesaa nne ma ọ bụ nna ọzọ.",
-      copy:"Detuo ozi ndepụta", share:"Kesaa nne ma ọ bụ nna ọzọ",
-      honestTitle:"Oke eziokwu",
-      on:"FAMILY MODE NA-ARỤ ỌRỤ", off:"FAMILY MODE AKWỤSỊLA",
-      turnOff:"Gbanyụọ Family Mode (naanị nne na nna)", turnOn:"Gbanwuo Family Mode (naanị nne na nna)",
-      allowed:"✓ E kwere", needsParent:"● Ọ chọrọ nne na nna", blocked:"◆ E gbochiri n'ịhụnanya",
-      childSees:"Ihe nwa ga-ahụ:", copied:"E detuola. Mado ya na mkparịta ụka anyị iji sonye.",
-      pinWrong:"PIN nne na nna ka achọrọ (demo: 1234)." },
-    pcm: { subtitle:"Dis channel safe for my pikin? Check am sharp sharp, with calm mind.", language:"Language",
-      langNote:"Na labels we translate first; people wey sabi di language well go check am before public launch.",
-      age:"Pikin age band", pinLabel:"Parent PIN to change settings (demo PIN: 1234)",
-      pinNote:"Pikin no fit change settings without parent PIN. Dis helper dey open — no secret monitoring.",
-      checkTitle:"Check channel or message", checkLabel:"Paste di channel name or message title",
-      check:"Check safety", exLearning:"Learning example", exUnsafe:"Unsafe example",
-      folders:"Smart folders demo", alertTitle:"Parent alert preview",
-      waitlistTitle:"Join parent tester waitlist",
-      waitlistNote:"Version 1 free for testers. Copy dis message send us, or share am with another parent.",
-      copy:"Copy waitlist message", share:"Share with another parent",
-      honestTitle:"Honest limits",
-      on:"FAMILY MODE ON", off:"FAMILY MODE OFF",
-      turnOff:"Turn Family Mode OFF (parent only)", turnOn:"Turn Family Mode ON (parent only)",
-      allowed:"✓ Allowed", needsParent:"● Needs Parent", blocked:"◆ Blocked kindly",
-      childSees:"Wetin pikin go see:", copied:"Copied. Paste am for our chat to join.",
-      pinWrong:"Parent PIN needed (demo: 1234)." }
-  };
+function showScreen(name){
+ ["check","setup","more"].forEach(function(s){
+  $("screen-"+s).hidden=s!==name;
+  $("nav-"+s).classList.toggle("active",s===name);
+ });
+}
+["check","setup","more"].forEach(function(s){$("nav-"+s).addEventListener("click",function(){showScreen(s);});});
 
-  var EXTRA = {
-    en:{stepsTitle:"Easy setup in 3 steps",step1:"Choose your child's age",step2:"Paste a link, group or message",step3:"Follow the calm guidance",
-      linkTitle:"Link & Group Risk Checker",linkLabel:"Paste a Telegram group, channel, bot or website link",
-      linkCheck:"Check link risk",linkHint:"We check scam, adult, gambling, unknown-group and suspicious-link patterns in what you paste. We do not open the link or join the group.",
-      exSafe:"Safe learning link",exInvite:"Unknown invite",exScam:"Scam bot example",risk:"Risk",why:"Why",advice:"Parent advice"},
-    ha:{stepsTitle:"Saiti cikin sauƙi a mataki 3",step1:"Zaɓi shekarun yaronka",step2:"Manna link, group ko saƙo",step3:"Bi jagora cikin natsuwa",
-      linkTitle:"Mai duba haɗarin link da group",linkLabel:"Manna link na Telegram group, channel, bot ko website",
-      linkCheck:"Duba haɗarin link",linkHint:"Muna duba yaudara, batsa, caca, group da ba a sani ba da link mai shakku a abin da ka manna. Ba ma buɗe link ko shiga group.",
-      exSafe:"Link na karatu",exInvite:"Gayyata ba a sani ba",exScam:"Misalin bot na yaudara",risk:"Haɗari",why:"Dalili",advice:"Shawarar iyaye"},
-    yo:{stepsTitle:"Ìtòlẹ́sẹẹsẹ rọrùn ní ìgbésẹ̀ 3",step1:"Yan ọjọ́ orí ọmọ rẹ",step2:"Lẹ́ link, group tàbí ìránṣẹ́ síbí",step3:"Tẹ̀lé ìtọ́sọ́nà pẹ̀lú ìfọ̀kànbalẹ̀",
-      linkTitle:"Olùṣàyẹ̀wò ewu link àti group",linkLabel:"Lẹ́ link Telegram group, channel, bot tàbí website síbí",
-      linkCheck:"Ṣàyẹ̀wò ewu link",linkHint:"A ń ṣàyẹ̀wò ẹ̀tàn, ìbàjẹ́, tẹ́tẹ́, group àìmọ̀ àti link tí ó ní ìfura nínú ohun tí o lẹ́. A kì í ṣí link tàbí darapọ̀ mọ́ group.",
-      exSafe:"Link ẹ̀kọ́ tí ó dára",exInvite:"Ìpè àìmọ̀",exScam:"Àpẹẹrẹ bot ẹ̀tàn",risk:"Ewu",why:"Ìdí",advice:"Ìmọ̀ràn òbí"},
-    ig:{stepsTitle:"Nhazi dị mfe na nzọụkwụ 3",step1:"Họrọ afọ nwa gị",step2:"Mado link, group ma ọ bụ ozi",step3:"Soro nduzi ahụ n'udo",
-      linkTitle:"Onye na-enyocha ihe egwu link na group",linkLabel:"Mado link Telegram group, channel, bot ma ọ bụ website",
-      linkCheck:"Lelee ihe egwu link",linkHint:"Anyị na-enyocha aghụghọ, ihe rụrụ arụ, ịgba chaa chaa, group a na-amaghị na link nwere obi abụọ n'ihe ị madoro. Anyị anaghị emeghe link ma ọ bụ sonye na group.",
-      exSafe:"Link mmụta dị mma",exInvite:"Ọkpụkpọ a na-amaghị",exScam:"Ihe atụ bot aghụghọ",risk:"Ihe egwu",why:"Ihe kpatara",advice:"Ndụmọdụ nne na nna"},
-    pcm:{stepsTitle:"Easy setup for 3 steps",step1:"Choose your pikin age",step2:"Paste link, group or message",step3:"Follow di calm guidance",
-      linkTitle:"Link & Group Risk Checker",linkLabel:"Paste Telegram group, channel, bot or website link",
-      linkCheck:"Check link risk",linkHint:"We dey check scam, adult, gambling, unknown group and suspicious link for wetin you paste. We no dey open di link or join di group.",
-      exSafe:"Safe learning link",exInvite:"Unknown invite",exScam:"Scam bot example",risk:"Risk",why:"Why",advice:"Parent advice"}
-  };
-  Object.keys(EXTRA).forEach(function(k){ Object.assign(I18N[k], EXTRA[k]); });
+function applyLang(){var d=t();
+ $("t-subtitle").textContent=d.subtitle;$("t-check-title").textContent=d.checkTitle;
+ $("t-check-hint").textContent=d.checkHint;$("t-age").textContent=d.age;
+ $("t-input-label").textContent=d.input;$("check-button").textContent=d.check;
+ runCheck(false);
+}
+function waitlistText(){return "Hello, I am a parent. I want to test Family Mode (Telegram Mini App) for my child age "+state.age+". Please add me to the parent tester waitlist. Language: "+state.lang+".";}
+function renderFolders(){
+ var folders=window.FamilyMode.organize?window.FamilyMode.organize(chats,state.on):{Family:[],Learning:[],Fun:[],"Needs Parent":[]};
+ var colors={Family:"#c2616b",Learning:"#4c9455",Fun:"#4a86b8","Needs Parent":"#7d6bb0"};
+ $("folders").innerHTML=Object.keys(folders).map(function(k){
+  var v=folders[k],names=v.map(function(c){return c.name;}).join(", ")||"Empty";
+  var unread=v.reduce(function(a,c){return a+c.unread;},0);
+  return '<div class="chat"><div class="ava" style="background:'+colors[k]+'">'+k[0]+'</div><div><div class="name">'+k+'</div><div class="msg">'+esc(names)+'</div></div><span class="badge">'+unread+"</span></div>";
+ }).join("");
+}
+function renderStatus(){
+ $("status-text").textContent=state.on?"FAMILY MODE ON":"FAMILY MODE OFF";
+ $("status").className="pill"+(state.on?"":" off");
+ $("toggle").textContent=state.on?"Turn Family Mode OFF (parent only)":"Turn Family Mode ON (parent only)";
+}
 
-  var state = { on: true, age: "9-12", lang: "en" };
-  var chats = [
-    { name: "Mama", msg: "Come home by 6", type: "family", unread: 2, color: "#c2616b" },
-    { name: "Maths Class", msg: "Homework page 42", type: "learning", unread: 5, color: "#4c9455" },
-    { name: "Football Fans", msg: "Match tonight!", type: "fun", unread: 99, color: "#4a86b8" },
-    { name: "Unknown Channel", msg: "18+ adult dating", type: "unsafe", unread: 12, color: "#7d6bb0" }
-  ];
-  function $(id) { return document.getElementById(id); }
-  function t() { return I18N[state.lang] || I18N.en; }
-  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var timer=null;
+function runCheck(scroll){
+ var d=t(),el=$("check-result"),btn=$("check-button"),live=$("check-live");
+ btn.classList.add("checking");btn.textContent="Checking…";
+ try{
+  if(!window.FamilyMode||typeof window.FamilyMode.checkAny!=="function")throw new Error("checker unavailable");
+  var r=window.FamilyMode.checkAny($("check-input").value,state.age,state.on);
+  el.className="result "+r.verdict;
+  el.innerHTML='<p class="verdict">'+esc(verdictLabel(r.verdict))+"</p>"+
+   '<div class="riskline"><span>'+esc(d.risk)+": "+esc(r.riskLevel)+"</span><span>"+r.riskScore+"/100</span></div>"+
+   '<div class="meter"><i style="width:'+Math.max(4,r.riskScore)+'%"></i></div>'+
+   "<p><strong>"+esc(d.why)+":</strong></p><ul>"+r.reasons.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>"+
+   "<p><strong>"+esc(d.advice)+":</strong> "+esc(r.recommendation)+"</p>"+
+   "<p>"+esc(d.child)+" “"+esc(r.childMessage)+"”</p>";
+  if($("check-input").value.trim())$("alert").textContent=r.alert;
+  live.textContent=$("check-input").value.trim()?"One result ready below — "+verdictLabel(r.verdict)+" ("+r.riskLevel+" risk).":"Ready — paste anything and the one result will appear automatically.";
+  el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");
+  setTimeout(function(){el.classList.remove("flash");},1400);
+  if(scroll&&el.scrollIntoView){try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){el.scrollIntoView();}}
+  haptic();
+ }catch(err){
+  el.className="result needs-parent";
+  el.innerHTML='<p class="verdict">'+esc(d.needs)+"</p><p>We could not check this automatically. Treat it as unknown: a parent should review it first.</p>";
+  live.textContent="Checker error — one result shown below. Treat unknown items as Needs Parent.";
+ }finally{btn.classList.remove("checking");btn.textContent=d.check;}
+ $("waitlist").value=waitlistText();
+}
+function schedule(scroll){
+ $("check-live").textContent="Received — checking…";
+ clearTimeout(timer);timer=setTimeout(function(){runCheck(!!scroll);},250);
+}
+$("check-button").addEventListener("click",function(){runCheck(true);});
+$("check-input").addEventListener("paste",function(){setTimeout(function(){schedule(true);},50);});
+$("check-input").addEventListener("input",function(){schedule(false);});
+$("check-input").addEventListener("change",function(){schedule(true);});
+document.querySelectorAll("[data-example]").forEach(function(b){
+ b.addEventListener("click",function(){$("check-input").value=b.getAttribute("data-example");runCheck(true);});
+});
+$("ages").addEventListener("click",function(e){
+ var b=e.target.closest?e.target.closest("button[data-age]"):null;if(!b)return;
+ state.age=b.getAttribute("data-age");state.setupAge=state.age;
+ Array.prototype.forEach.call($("ages").children,function(x){x.classList.toggle("active",x===b);});
+ Array.prototype.forEach.call($("setup-ages").children,function(x){x.classList.toggle("active",x.getAttribute("data-setup-age")===state.age);});
+ runCheck(false);
+});
+$("setup-ages").addEventListener("click",function(e){
+ var b=e.target.closest?e.target.closest("button[data-setup-age]"):null;if(!b)return;
+ state.setupAge=b.getAttribute("data-setup-age");state.age=state.setupAge;
+ Array.prototype.forEach.call($("setup-ages").children,function(x){x.classList.toggle("active",x===b);});
+ Array.prototype.forEach.call($("ages").children,function(x){x.classList.toggle("active",x.getAttribute("data-age")===state.age);});
+});
+$("langs").addEventListener("click",function(e){
+ var b=e.target.closest?e.target.closest("button[data-lang]"):null;if(!b)return;
+ state.lang=b.getAttribute("data-lang");
+ Array.prototype.forEach.call($("langs").children,function(x){x.classList.toggle("active",x===b);});
+ applyLang();
+});
 
-  function applyLang() {
-    var d = t();
-    $("t-subtitle").textContent = d.subtitle;
-    $("t-steps-title").textContent = d.stepsTitle;
-    $("t-step1").textContent = d.step1; $("t-step2").textContent = d.step2; $("t-step3").textContent = d.step3;
-    $("t-language").textContent = d.language;
-    $("t-lang-note").textContent = d.langNote;
-    $("t-age").textContent = d.age;
-    $("t-pin-label").textContent = d.pinLabel;
-    $("t-pin-note").textContent = d.pinNote;
-    $("t-link-title").textContent = d.linkTitle;
-    $("t-link-hint").textContent = d.linkHint;
-    $("t-link-label").textContent = d.linkLabel;
-    $("check-link").textContent = d.linkCheck;
-    $("t-ex-safe").textContent = d.exSafe;
-    $("t-ex-invite").textContent = d.exInvite;
-    $("t-ex-scam").textContent = d.exScam;
-    $("t-check-title").textContent = d.checkTitle;
-    $("t-check-label").textContent = d.checkLabel;
-    $("check").textContent = d.check;
-    $("t-ex-learning").textContent = d.exLearning;
-    $("t-ex-unsafe").textContent = d.exUnsafe;
-    $("t-folders").textContent = d.folders;
-    $("t-alert-title").textContent = d.alertTitle;
-    $("t-waitlist-title").textContent = d.waitlistTitle;
-    $("t-waitlist-note").textContent = d.waitlistNote;
-    $("copy").textContent = d.copy;
-    $("share").textContent = d.share;
-    $("t-honest-title").textContent = d.honestTitle;
-    renderStatus(); check(); checkLink();
-  }
+function makePairingCode(seed){
+ var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n=0;
+ String(seed).split("").forEach(function(c){n=(n*31+c.charCodeAt(0))>>>0;});
+ n=(n^Math.floor(Math.random()*1e9))>>>0;
+ var code="";for(var i=0;i<6;i++){code+=chars[n%chars.length];n=Math.floor(n/chars.length)+i*7;}
+ return code.slice(0,3)+"-"+code.slice(3);
+}
+function showSetup(setup){
+ $("setup-summary").hidden=false;
+ $("setup-summary").innerHTML="<strong>"+esc(setup.name||"Child")+"</strong> · Age "+esc(setup.age)+
+  (setup.place?" · "+esc(setup.place):"")+"<br>"+esc(setup.phoneType)+" · "+esc(setup.relation)+
+  " · Protection: "+esc(setup.level)+"<br><span class='small'>Saved locally only on this device/browser. No phone number collected.</span>";
+ $("pairing-box").hidden=false;
+ $("pairing-code").textContent=setup.pairingCode;
+}
+$("setup-save").addEventListener("click",function(){
+ var name=$("setup-name").value.trim();
+ if(!name){$("setup-status").textContent="Please enter the child first name or nickname.";$("setup-name").focus&&$("setup-name").focus();return;}
+ var setup={name:name,age:state.setupAge,place:$("setup-place").value.trim(),
+  phoneType:$("setup-phone").value,relation:$("setup-relation").value,
+  level:$("setup-level").value,pairingCode:makePairingCode(name+state.setupAge+Date.now())};
+ var saved=storageSet("familyModeSetupV3",JSON.stringify(setup));
+ state.age=setup.age;
+ showSetup(setup);
+ $("setup-status").textContent=saved?"Setup saved locally. Pairing code created.":"Setup ready. This browser could not save it locally, so keep the pairing code shown.";
+ haptic();
+});
+(function restoreSetup(){
+ try{
+  var raw=storageGet("familyModeSetupV3");if(!raw)return;
+  var setup=JSON.parse(raw);if(!setup||!setup.name)return;
+  $("setup-name").value=setup.name;$("setup-place").value=setup.place||"";
+  $("setup-phone").value=setup.phoneType||"Android";$("setup-relation").value=setup.relation||"Mother";
+  $("setup-level").value=setup.level||"balanced";state.setupAge=setup.age||"9-12";state.age=state.setupAge;
+  Array.prototype.forEach.call($("setup-ages").children,function(x){x.classList.toggle("active",x.getAttribute("data-setup-age")===state.age);});
+  Array.prototype.forEach.call($("ages").children,function(x){x.classList.toggle("active",x.getAttribute("data-age")===state.age);});
+  showSetup(setup);$("setup-status").textContent="Saved setup loaded from this device.";
+ }catch(e){}
+})();
 
-  function renderStatus() {
-    var d = t();
-    $("status-text").textContent = state.on ? d.on : d.off;
-    $("status").className = "pill" + (state.on ? "" : " off");
-    $("toggle").textContent = state.on ? d.turnOff : d.turnOn;
-  }
-
-  function renderFolders() {
-    var folders = (window.FamilyMode && window.FamilyMode.organize) ? window.FamilyMode.organize(chats, state.on) : {Family:[],Learning:[],Fun:[],"Needs Parent":[]};
-    var colors = { Family: "#c2616b", Learning: "#4c9455", Fun: "#4a86b8", "Needs Parent": "#7d6bb0" };
-    $("folders").innerHTML = Object.keys(folders).map(function (k) {
-      var v = folders[k];
-      var names = v.map(function (c) { return c.name; }).join(", ") || "Empty";
-      var unread = v.reduce(function (a, c) { return a + c.unread; }, 0);
-      return '<div class="chat"><div class="ava" style="background:' + colors[k] + '">' + k[0] +
-        '</div><div><div class="name">' + k + '</div><div class="msg">' + esc(names) +
-        '</div></div><span class="badge">' + unread + "</span></div>";
-    }).join("");
-  }
-
-  function waitlistText() {
-    return "Hello, I am a parent. I want to test Family Mode (Telegram Mini App) for my child age " +
-      state.age + ". Please add me to the parent tester waitlist. Language: " + state.lang + ".";
-  }
-  function verdictLabel(v) {
-    var d = t();
-    return v === "allowed" ? d.allowed : (v === "blocked" ? d.blocked : d.needsParent);
-  }
-  function haptic() {
-    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
-  }
-
-  var linkTimer = null, testTimer = null;
-  function showResult(el, scroll) {
-    el.classList.remove("flash");
-    // restart outline animation / visible active state
-    void el.offsetWidth;
-    el.classList.add("flash");
-    setTimeout(function(){ el.classList.remove("flash"); }, 1400);
-    if (scroll && el.scrollIntoView) {
-      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); }
-      catch (e) { el.scrollIntoView(); }
-    }
-  }
-  function setChecking(on) {
-    var b = $("check-link");
-    if (b) { b.classList.toggle("checking", !!on); b.textContent = on ? "Checking…" : t().linkCheck; }
-    var live = $("link-live");
-    if (live && on) live.textContent = "Checking link…";
-  }
-
-  function checkLink(opts) {
-    opts = opts || {};
-    var d = t();
-    var el = $("link-result");
-    setChecking(true);
-    try {
-      if (!window.FamilyMode || typeof window.FamilyMode.checkLink !== "function")
-        throw new Error("checker unavailable");
-      var r = window.FamilyMode.checkLink($("link").value, state.age, state.on);
-      el.className = "result " + r.verdict;
-      el.innerHTML =
-        '<p class="verdict">' + esc(verdictLabel(r.verdict)) + "</p>" +
-        '<div class="riskline"><span>' + esc(d.risk) + ": " + esc(r.riskLevel) + "</span><span>" + r.riskScore + "/100</span></div>" +
-        '<div class="meter"><i style="width:' + Math.max(4, r.riskScore) + '%"></i></div>' +
-        "<p><strong>" + esc(d.why) + ":</strong></p><ul>" +
-        r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-        "<p><strong>" + esc(d.advice) + ":</strong> " + esc(r.recommendation) + "</p>" +
-        "<p>" + esc(d.childSees) + " “" + esc(r.childMessage) + "”</p>";
-      if ($("link").value.trim()) $("alert").textContent = r.alert;
-      var live = $("link-live");
-      if (live) live.textContent = $("link").value.trim()
-        ? "Result ready below — " + verdictLabel(r.verdict) + " (" + r.riskLevel + " risk)."
-        : "Ready — paste a link and the result will appear automatically.";
-      showResult(el, !!opts.scroll);
-      haptic();
-    } catch (err) {
-      el.className = "result needs-parent";
-      el.innerHTML = '<p class="verdict">' + esc(d.needsParent) + "</p>" +
-        "<p>We could not check this link automatically. Treat it as unknown: a parent should open it first and not let the child join alone.</p>";
-      var live2 = $("link-live");
-      if (live2) live2.textContent = "Checker error — result shown below. Treat unknown links as Needs Parent.";
-      showResult(el, !!opts.scroll);
-    } finally {
-      setChecking(false);
-    }
-  }
-  function scheduleCheckLink(scroll) {
-    var live = $("link-live");
-    if (live) live.textContent = "Link received — checking…";
-    clearTimeout(linkTimer);
-    linkTimer = setTimeout(function(){ checkLink({ scroll: !!scroll }); }, 250);
-  }
-
-  function check() {
-    var d = t();
-    var r;
-    try {
-      if (!window.FamilyMode || typeof window.FamilyMode.classify !== "function") throw new Error("checker unavailable");
-      r = window.FamilyMode.classify($("test").value, state.age, state.on);
-    } catch (err) {
-      var el0 = $("result");
-      el0.className = "result needs-parent";
-      el0.innerHTML = '<p class="verdict">' + esc(d.needsParent) + "</p><p>We could not check this automatically. A parent should review it first.</p>";
-      return;
-    }
-    var el = $("result");
-    el.className = "result " + r.verdict;
-    el.innerHTML = '<p class="verdict">' + esc(verdictLabel(r.verdict)) + "</p><p>" + esc(r.reason) +
-      "</p><p>" + esc(d.childSees) + " “" + esc(r.childMessage) + "”</p>";
-    if (!$("link").value.trim()) {
-      $("alert").textContent = r.verdict === "allowed"
-        ? "No alert needed. This looks suitable; parents can still review new channels."
-        : "Parent alert: “" + r.category + "” needs your calm review. Talk with your child kindly; no message content is stored by this demo.";
-    }
-    $("waitlist").value = waitlistText();
-    haptic();
-  }
-
-  $("langs").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-lang]"); if (!b) return;
-    state.lang = b.getAttribute("data-lang");
-    Array.prototype.forEach.call($("langs").children, function (x) { x.classList.toggle("active", x === b); });
-    applyLang();
-  });
-  $("ages").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-age]"); if (!b) return;
-    state.age = b.getAttribute("data-age");
-    Array.prototype.forEach.call($("ages").children, function (x) { x.classList.toggle("active", x === b); });
-    check(); checkLink();
-  });
-  $("check").addEventListener("click", function(){ check(); showResult($("result"), true); });
-  $("test").addEventListener("input", function(){
-    clearTimeout(testTimer); testTimer = setTimeout(check, 250);
-  });
-  $("test").addEventListener("paste", function(){
-    setTimeout(function(){ check(); showResult($("result"), true); }, 50);
-  });
-  $("check-link").addEventListener("click", function(){ checkLink({ scroll: true }); });
-  // Auto-run on paste / typing / autofill. Some Telegram Android WebViews
-  // fire paste before value updates, so re-read after a short delay.
-  $("link").addEventListener("paste", function(){
-    setTimeout(function(){ scheduleCheckLink(true); }, 50);
-  });
-  $("link").addEventListener("input", function(){ scheduleCheckLink(false); });
-  $("link").addEventListener("change", function(){ scheduleCheckLink(true); });
-  $("link").addEventListener("keyup", function(e){
-    if (e.key === "Enter") checkLink({ scroll: true });
-  });
-  document.querySelectorAll("[data-example]").forEach(function (b) {
-    b.addEventListener("click", function () { $("test").value = b.getAttribute("data-example"); check(); });
-  });
-  document.querySelectorAll("[data-link-example]").forEach(function (b) {
-    b.addEventListener("click", function () { $("link").value = b.getAttribute("data-link-example"); checkLink({ scroll: true }); });
-  });
-  $("toggle").addEventListener("click", function () {
-    if ($("pin").value !== "1234") {
-      if (tg && tg.showAlert) tg.showAlert(t().pinWrong); else alert(t().pinWrong);
-      return;
-    }
-    state.on = !state.on;
-    renderStatus(); renderFolders(); check(); checkLink();
-  });
-  $("copy").addEventListener("click", function () {
-    var text = waitlistText();
-    function done() { $("copy-status").textContent = t().copied; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { $("waitlist").select(); document.execCommand("copy"); done(); });
-    } else { $("waitlist").select(); document.execCommand("copy"); done(); }
-  });
-  $("share").addEventListener("click", function () {
-    var text = "Parents, check if a Telegram link or channel is safe for your child with Family Mode. Free tester version: " + waitlistText();
-    var url = "https://t.me/share/url?url=" + encodeURIComponent(location.href) + "&text=" + encodeURIComponent(text);
-    if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
-    else window.open(url, "_blank");
-  });
-
-  if (tg && tg.MainButton) {
-    try {
-      tg.MainButton.setText("Check link risk");
-      tg.MainButton.show();
-      tg.MainButton.onClick(function(){ checkLink({ scroll: true }); });
-    } catch (e) {}
-  }
-
-  renderFolders();
-  applyLang();
+$("toggle").addEventListener("click",function(){
+ if($("pin").value!=="1234"){if(tg&&tg.showAlert)tg.showAlert("Parent PIN required (demo: 1234).");else alert("Parent PIN required (demo: 1234).");return;}
+ state.on=!state.on;renderStatus();renderFolders();runCheck(false);
+});
+$("copy").addEventListener("click",function(){
+ var text=waitlistText();
+ function done(){$("copy-status").textContent="Copied. Paste it in our chat to join.";}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){$("waitlist").select();document.execCommand("copy");done();});
+ else{$("waitlist").select();document.execCommand("copy");done();}
+});
+$("share").addEventListener("click",function(){
+ var text="Parents, use one calm check to see if a Telegram link, group or message is safe for your child with Family Mode. Free tester version: "+waitlistText();
+ var url="https://t.me/share/url?url="+encodeURIComponent(location.href)+"&text="+encodeURIComponent(text);
+ if(tg&&tg.openTelegramLink)tg.openTelegramLink(url);else window.open(url,"_blank");
+});
+if(tg&&tg.MainButton){try{tg.MainButton.setText("Check safety");tg.MainButton.show();tg.MainButton.onClick(function(){showScreen("check");runCheck(true);});}catch(e){}}
+renderStatus();renderFolders();applyLang();
 })();
 </script>
-</body>
-</html>
+</body></html>

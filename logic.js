@@ -499,7 +499,48 @@
     };
   }
 
-  var api = { classify: classify, checkLink: checkLink, organize: organize, ageMax: ageMax, registryReport: registryReport, registry: RULES };
+  // ---------- ONE unified checker (v3) ----------
+  // One input accepts a link, group/channel/bot name, message or words.
+  // It runs both engines internally and returns ONE clear result, choosing
+  // the more protective verdict so danger is never hidden by a safe word.
+  function checkAny(input, band, familyModeOn) {
+    band = band || "9-12";
+    if (familyModeOn === undefined) familyModeOn = true;
+    var raw = String(input || "").trim();
+    var link = checkLink(raw, band, familyModeOn);
+    var phrase = classify(raw, band, familyModeOn);
+    var rank = { "allowed": 0, "needs-parent": 1, "blocked": 2 };
+    var looksLikeLink = /https?:\/\/|t\.me\/|telegram\.(me|dog|org)|(^|\s)@[a-z0-9_]{3,}|[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(raw);
+    var chosen, source;
+    if (!raw) { chosen = link; source = "empty"; }
+    else if (rank[phrase.verdict] > rank[link.verdict]) { chosen = null; source = "words"; }
+    else if (looksLikeLink || rank[link.verdict] >= rank[phrase.verdict]) { chosen = link; source = "link-or-group"; }
+    else { chosen = null; source = "words"; }
+
+    if (chosen) {
+      return { verdict: chosen.verdict, allowed: chosen.allowed, source: source,
+        category: chosen.category, kind: chosen.kind, severity: chosen.severity || null,
+        riskLevel: chosen.riskLevel, riskScore: chosen.riskScore,
+        reasons: chosen.reasons, recommendation: chosen.recommendation,
+        alert: chosen.alert, childMessage: chosen.childMessage };
+    }
+    var score = phrase.verdict === "blocked" ? 80 : phrase.verdict === "needs-parent" ? 35 : 0;
+    var level = phrase.verdict === "blocked" ? "High" : phrase.verdict === "needs-parent" ? "Medium" : "Low";
+    return { verdict: phrase.verdict, allowed: phrase.allowed, source: source,
+      category: phrase.category, kind: "message-or-words", severity: phrase.severity,
+      riskLevel: level, riskScore: score, reasons: [phrase.reason],
+      recommendation: phrase.verdict === "blocked"
+        ? "Restrict: do not let your child open or join this. Talk calmly and block/report inside Telegram if it was sent to your child."
+        : phrase.verdict === "needs-parent"
+          ? "Parent review first: look at it yourself and talk with your child before they open or join it."
+          : "Looks suitable for the " + band + " age band. Still review new groups together the first time.",
+      alert: phrase.verdict === "allowed"
+        ? "No alert needed."
+        : "Parent alert: " + level + " risk (" + phrase.category + "). " + phrase.reason,
+      childMessage: phrase.childMessage };
+  }
+
+  var api = { classify: classify, checkLink: checkLink, checkAny: checkAny, organize: organize, ageMax: ageMax, registryReport: registryReport, registry: RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FamilyMode = api;
 })(typeof window !== "undefined" ? window : globalThis);
