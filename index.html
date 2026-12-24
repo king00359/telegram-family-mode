@@ -48,6 +48,10 @@
   @media (prefers-color-scheme: dark){button{color:#06231f}}
   button.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
   button:active{opacity:.85}
+  button.checking{opacity:.75;pointer-events:none}
+  .result{scroll-margin-top:16px}
+  .result.flash{outline:3px solid var(--teal);outline-offset:2px}
+  .live-note{font-size:13px;font-weight:700;color:var(--teal-dark);margin:10px 0 0;min-height:18px}
   .row{display:flex;gap:8px}.row>*{flex:1}
   .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
   .step{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:11px 9px;text-align:center}
@@ -147,7 +151,8 @@
       <button data-link-example="t.me/+UnknownInvite123" id="t-ex-invite">Unknown invite</button>
       <button data-link-example="t.me/FreeCryptoAirdropBot" id="t-ex-scam">Scam bot example</button>
     </div>
-    <div id="link-result" class="result needs-parent" role="status" aria-live="polite"></div>
+    <p class="live-note" id="link-live" aria-live="polite">Ready — paste a link and the result will appear automatically.</p>
+    <div id="link-result" class="result needs-parent" role="status" aria-live="polite">Waiting for a link…</div>
   </section>
 
   <section class="card">
@@ -188,7 +193,59 @@
   <footer>Family Mode · Parent guide &amp; checker inside Telegram<br>Visible helper · Parent in control</footer>
 </div>
 
-<script src="logic.js"></script>
+<script src="logic.js?v=20261224-v2-1"></script>
+<script>
+// Fallback: if logic.js is blocked or an old cached copy without checkLink
+// loads in Telegram WebView, provide a minimal safe checker so paste/click
+// never silently does nothing. Unknown always = Needs Parent.
+(function(){
+  var fm = window.FamilyMode;
+  if (fm && typeof fm.checkLink === "function" && typeof fm.classify === "function") return;
+  function has(t, words){ return words.some(function(w){ return t.indexOf(w) !== -1; }); }
+  function classify(text, band, on){
+    var t = String(text||"").toLowerCase();
+    if (!t.trim()) return {verdict:"needs-parent",allowed:false,category:"empty",reason:"Nothing was pasted yet.",childMessage:"Ask Mama or Papa to check this with you."};
+    if (has(t,["porn","adult","18+","xxx","nsfw","betting","casino","fuck","send your photo","keep this secret"]))
+      return {verdict:"blocked",allowed:false,category:"unsafe",reason:"Unsafe words were detected.",childMessage:"This is not for your age yet. Ask Mama or Papa."};
+    if (has(t,["airdrop","free crypto","double your money","send otp","send your bvn","claim your prize"]))
+      return {verdict:"needs-parent",allowed:false,category:"scam",reason:"Scam signs were detected. A parent should review first.",childMessage:"Let us ask Mama or Papa first."};
+    if (has(t,["maths","math","homework","science","school","lesson","family","mama","papa","football","cartoon"]))
+      return {verdict:"allowed",allowed:true,category:"learning",reason:"This looks suitable. Parents can still review new channels.",childMessage:"Safe to open. Enjoy learning!"};
+    return {verdict:"needs-parent",allowed:false,category:"unknown",reason:"Unknown — a parent should review first.",childMessage:"We are not sure about this one yet. Ask Mama or Papa."};
+  }
+  function checkLink(input, band, on){
+    var raw=String(input||"").trim(), t=raw.toLowerCase();
+    function out(verdict,level,score,cat,reason,rec,child){
+      return {verdict:verdict,allowed:verdict==="allowed",riskLevel:level,riskScore:score,category:cat,kind:"fallback",
+        reasons:[reason],recommendation:rec,childMessage:child,
+        alert: verdict==="allowed" ? "No alert needed for this link." : "Parent alert: "+level+" risk ("+cat+"). "+reason};
+    }
+    if(!raw) return out("needs-parent","Unknown",0,"empty","Nothing was pasted yet. Paste a link first.","Paste a link to check it.","Ask Mama or Papa to check this link with you.");
+    if(has(t,["airdrop","free crypto","free money","double your","guaranteed profit","connect wallet","seed phrase","send otp","enter otp","send bvn",".apk","claim now"]))
+      return out("blocked","High",80,"scam","Free-money / wallet / code / download scam pattern.","Restrict: do not open, do not enter codes or connect a wallet.","This link is not safe for you. Tell Mama or Papa.");
+    if(has(t,["porn","adult","18+","xxx","nsfw","onlyfans","casino","betting","bet9ja","sportybet","aviator","jackpot"]))
+      return out("blocked","High",80,"adult-or-gambling","Adult or gambling signals in the link.","Restrict: do not let your child open or join this.","This link is not safe for you. Tell Mama or Papa.");
+    if(t.indexOf("t.me/+")!==-1 || t.indexOf("joinchat")!==-1)
+      return out("needs-parent","Medium",35,"unknown-group","Private invite link — content cannot be seen before joining.","Parent review first before your child joins.","We are not sure about this link yet. Ask Mama or Papa first.");
+    if(has(t,["maths","math","homework","science","school","lesson","reading","family","library","education","cartoon","football"]))
+      return out("allowed","Low",0,"learning","Clear learning/family purpose, no danger patterns found.","Looks suitable. Still review new groups together first.","Safe to open with Mama or Papa nearby.");
+    return out("needs-parent","Medium",20,"unknown-link","Unknown link with no clear safe purpose.","Parent review first: open it yourself before your child joins.","We are not sure about this link yet. Ask Mama or Papa first.");
+  }
+  function organize(chats, on){
+    var f={Family:[],Learning:[],Fun:[],"Needs Parent":[]};
+    (chats||[]).forEach(function(c){
+      if(c.type==="unsafe") f["Needs Parent"].push(c);
+      else if(c.type==="family") f.Family.push(c);
+      else if(c.type==="learning") f.Learning.push(c);
+      else f.Fun.push(c);
+    });
+    return f;
+  }
+  window.FamilyMode = { classify: classify, checkLink: checkLink, organize: organize,
+    ageMax: function(b){ return {"6-8":8,"9-12":12,"13-15":15}[b]||12; }, fallback: true };
+})();
+</script>
+
 <script>
 (function () {
   "use strict";
@@ -353,7 +410,7 @@
   }
 
   function renderFolders() {
-    var folders = window.FamilyMode.organize(chats, state.on);
+    var folders = (window.FamilyMode && window.FamilyMode.organize) ? window.FamilyMode.organize(chats, state.on) : {Family:[],Learning:[],Fun:[],"Needs Parent":[]};
     var colors = { Family: "#c2616b", Learning: "#4c9455", Fun: "#4a86b8", "Needs Parent": "#7d6bb0" };
     $("folders").innerHTML = Object.keys(folders).map(function (k) {
       var v = folders[k];
@@ -377,26 +434,80 @@
     if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
   }
 
-  function checkLink() {
+  var linkTimer = null, testTimer = null;
+  function showResult(el, scroll) {
+    el.classList.remove("flash");
+    // restart outline animation / visible active state
+    void el.offsetWidth;
+    el.classList.add("flash");
+    setTimeout(function(){ el.classList.remove("flash"); }, 1400);
+    if (scroll && el.scrollIntoView) {
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      catch (e) { el.scrollIntoView(); }
+    }
+  }
+  function setChecking(on) {
+    var b = $("check-link");
+    if (b) { b.classList.toggle("checking", !!on); b.textContent = on ? "Checking…" : t().linkCheck; }
+    var live = $("link-live");
+    if (live && on) live.textContent = "Checking link…";
+  }
+
+  function checkLink(opts) {
+    opts = opts || {};
     var d = t();
-    var r = window.FamilyMode.checkLink($("link").value, state.age, state.on);
     var el = $("link-result");
-    el.className = "result " + r.verdict;
-    el.innerHTML =
-      '<p class="verdict">' + esc(verdictLabel(r.verdict)) + "</p>" +
-      '<div class="riskline"><span>' + esc(d.risk) + ": " + esc(r.riskLevel) + "</span><span>" + r.riskScore + "/100</span></div>" +
-      '<div class="meter"><i style="width:' + Math.max(4, r.riskScore) + '%"></i></div>' +
-      "<p><strong>" + esc(d.why) + ":</strong></p><ul>" +
-      r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-      "<p><strong>" + esc(d.advice) + ":</strong> " + esc(r.recommendation) + "</p>" +
-      "<p>" + esc(d.childSees) + " “" + esc(r.childMessage) + "”</p>";
-    if ($("link").value.trim()) $("alert").textContent = r.alert;
-    haptic();
+    setChecking(true);
+    try {
+      if (!window.FamilyMode || typeof window.FamilyMode.checkLink !== "function")
+        throw new Error("checker unavailable");
+      var r = window.FamilyMode.checkLink($("link").value, state.age, state.on);
+      el.className = "result " + r.verdict;
+      el.innerHTML =
+        '<p class="verdict">' + esc(verdictLabel(r.verdict)) + "</p>" +
+        '<div class="riskline"><span>' + esc(d.risk) + ": " + esc(r.riskLevel) + "</span><span>" + r.riskScore + "/100</span></div>" +
+        '<div class="meter"><i style="width:' + Math.max(4, r.riskScore) + '%"></i></div>' +
+        "<p><strong>" + esc(d.why) + ":</strong></p><ul>" +
+        r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+        "<p><strong>" + esc(d.advice) + ":</strong> " + esc(r.recommendation) + "</p>" +
+        "<p>" + esc(d.childSees) + " “" + esc(r.childMessage) + "”</p>";
+      if ($("link").value.trim()) $("alert").textContent = r.alert;
+      var live = $("link-live");
+      if (live) live.textContent = $("link").value.trim()
+        ? "Result ready below — " + verdictLabel(r.verdict) + " (" + r.riskLevel + " risk)."
+        : "Ready — paste a link and the result will appear automatically.";
+      showResult(el, !!opts.scroll);
+      haptic();
+    } catch (err) {
+      el.className = "result needs-parent";
+      el.innerHTML = '<p class="verdict">' + esc(d.needsParent) + "</p>" +
+        "<p>We could not check this link automatically. Treat it as unknown: a parent should open it first and not let the child join alone.</p>";
+      var live2 = $("link-live");
+      if (live2) live2.textContent = "Checker error — result shown below. Treat unknown links as Needs Parent.";
+      showResult(el, !!opts.scroll);
+    } finally {
+      setChecking(false);
+    }
+  }
+  function scheduleCheckLink(scroll) {
+    var live = $("link-live");
+    if (live) live.textContent = "Link received — checking…";
+    clearTimeout(linkTimer);
+    linkTimer = setTimeout(function(){ checkLink({ scroll: !!scroll }); }, 250);
   }
 
   function check() {
     var d = t();
-    var r = window.FamilyMode.classify($("test").value, state.age, state.on);
+    var r;
+    try {
+      if (!window.FamilyMode || typeof window.FamilyMode.classify !== "function") throw new Error("checker unavailable");
+      r = window.FamilyMode.classify($("test").value, state.age, state.on);
+    } catch (err) {
+      var el0 = $("result");
+      el0.className = "result needs-parent";
+      el0.innerHTML = '<p class="verdict">' + esc(d.needsParent) + "</p><p>We could not check this automatically. A parent should review it first.</p>";
+      return;
+    }
     var el = $("result");
     el.className = "result " + r.verdict;
     el.innerHTML = '<p class="verdict">' + esc(verdictLabel(r.verdict)) + "</p><p>" + esc(r.reason) +
@@ -422,15 +533,29 @@
     Array.prototype.forEach.call($("ages").children, function (x) { x.classList.toggle("active", x === b); });
     check(); checkLink();
   });
-  $("check").addEventListener("click", check);
-  $("test").addEventListener("input", check);
-  $("check-link").addEventListener("click", checkLink);
-  $("link").addEventListener("input", checkLink);
+  $("check").addEventListener("click", function(){ check(); showResult($("result"), true); });
+  $("test").addEventListener("input", function(){
+    clearTimeout(testTimer); testTimer = setTimeout(check, 250);
+  });
+  $("test").addEventListener("paste", function(){
+    setTimeout(function(){ check(); showResult($("result"), true); }, 50);
+  });
+  $("check-link").addEventListener("click", function(){ checkLink({ scroll: true }); });
+  // Auto-run on paste / typing / autofill. Some Telegram Android WebViews
+  // fire paste before value updates, so re-read after a short delay.
+  $("link").addEventListener("paste", function(){
+    setTimeout(function(){ scheduleCheckLink(true); }, 50);
+  });
+  $("link").addEventListener("input", function(){ scheduleCheckLink(false); });
+  $("link").addEventListener("change", function(){ scheduleCheckLink(true); });
+  $("link").addEventListener("keyup", function(e){
+    if (e.key === "Enter") checkLink({ scroll: true });
+  });
   document.querySelectorAll("[data-example]").forEach(function (b) {
     b.addEventListener("click", function () { $("test").value = b.getAttribute("data-example"); check(); });
   });
   document.querySelectorAll("[data-link-example]").forEach(function (b) {
-    b.addEventListener("click", function () { $("link").value = b.getAttribute("data-link-example"); checkLink(); });
+    b.addEventListener("click", function () { $("link").value = b.getAttribute("data-link-example"); checkLink({ scroll: true }); });
   });
   $("toggle").addEventListener("click", function () {
     if ($("pin").value !== "1234") {
@@ -458,7 +583,7 @@
     try {
       tg.MainButton.setText("Check link risk");
       tg.MainButton.show();
-      tg.MainButton.onClick(checkLink);
+      tg.MainButton.onClick(function(){ checkLink({ scroll: true }); });
     } catch (e) {}
   }
 
