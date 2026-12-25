@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Family Mode — Complete parent safety for Telegram</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="try{Telegram.WebApp.ready();Telegram.WebApp.expand();}catch(e){}"></script>
 <style>
 *{box-sizing:border-box}:root{--bg:#eef4f3;--surface:#fff;--surface2:#f4f8f7;--ink:#17313a;--muted:#5d747c;--line:#dce8e5;--teal:#0f766e;--teal-dark:#0b5a54;--teal-soft:#e2f1ee;--ok:#16794c;--ok-bg:#e4f4ea;--warn:#96660f;--warn-bg:#fdf1d7;--block:#a33b3b;--block-bg:#fbe7e4;--radius:20px;--shadow:0 8px 28px rgba(23,49,58,.08)}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1b20;--surface:#15272e;--surface2:#1a3038;--ink:#ecf5f3;--muted:#a7bcbe;--line:#27414a;--teal:#2dd4bf;--teal-dark:#5eead4;--teal-soft:#173b3a;--ok:#6fe3a5;--ok-bg:#173a2a;--warn:#f5c86b;--warn-bg:#3d3117;--block:#ff9d94;--block-bg:#402423;--shadow:none}}
@@ -56,6 +56,7 @@ details{border-bottom:1px solid var(--line);padding:11px 0}summary{font-weight:7
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 4.5 5v6c0 4.8 3.2 8.6 7.5 10.5C16.3 19.6 19.5 15.8 19.5 11V5L12 2.5Z" fill="#0f766e"/><path d="m8.6 11.8 2.3 2.3 4.5-4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
 <div><h1>Family Mode</h1><p class="sub" id="t-subtitle">One calm safety check for parents. Paste anything — get one clear answer.</p></div></header>
 <div class="trust"><span>Visible helper</span><span>No secret monitoring</span><span>No phone number collected</span><span>Parent in control</span></div>
+<p id="fm-loading" class="live-note" style="text-align:center;padding:10px">Loading Family Mode… If this message stays, check your internet, fully close Telegram, and reopen the app.</p>
 <nav class="nav" aria-label="Family Mode screens">
 <button id="nav-home">⌂ Home</button><button id="nav-check" class="active">✓ Check</button><button id="nav-setup">⚙ Setup</button><button id="nav-rules">Rules</button><button id="nav-more">More</button>
 </nav>
@@ -112,7 +113,7 @@ details{border-bottom:1px solid var(--line);padding:11px 0}summary{font-weight:7
 <label for="request-item">Link or group they want</label><input id="request-item" placeholder="t.me/example">
 <label for="request-reason">Reason</label><input id="request-reason" placeholder="Homework help / friends / learning">
 <button id="make-request">Make child request message</button>
-<textarea id="request-output" readonly style="margin-top:12px"></textarea>
+<textarea id="request-output" aria-label="Child request message" readonly style="margin-top:12px"></textarea>
 <button id="copy-request" class="secondary">Copy request message</button>
 <p class="live-note" id="request-status"></p></section>
 </main>
@@ -201,7 +202,7 @@ Payment is <strong>not connected</strong> in this Mini App. No fake payment butt
 <p class="live-note" id="premium-status"></p></section>
 
 <section class="card"><h2>Join parent tester waitlist</h2>
-<textarea id="waitlist" readonly></textarea>
+<textarea id="waitlist" aria-label="Tester waitlist message" readonly></textarea>
 <button id="copy">Copy waitlist message</button>
 <button id="share" class="secondary">Share with another parent</button>
 <p class="small" id="copy-status" aria-live="polite"></p></section>
@@ -234,7 +235,7 @@ Payment is <strong>not connected</strong> in this Mini App. No fake payment butt
 </main>
 <footer>Family Mode · One check · Parent in control<br>Visible helper · No secret monitoring</footer>
 </div>
-<script src="logic.js?v=20261224-v4-0"></script>
+<script src="logic.js?v=20261225-openfix1"></script>
 <script>
 (function(){var fm=window.FamilyMode;if(fm&&typeof fm.checkWithRules==="function")return;
 function has(t,w){return w.some(function(x){return t.indexOf(x)!==-1;});}
@@ -258,7 +259,7 @@ organize:function(chats){var f={Family:[],Learning:[],Fun:[],"Needs Parent":[]};
 (function(){
 "use strict";
 var tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
-if(tg){try{tg.ready();tg.expand();}catch(e){}}
+if(tg){try{tg.ready();tg.expand();}catch(e){}}try{if(window.TelegramWebviewProxy){window.TelegramWebviewProxy.postEvent("web_app_ready","");window.TelegramWebviewProxy.postEvent("web_app_expand","");}}catch(e){}try{var _l=document.getElementById("fm-loading");if(_l)_l.hidden=true;}catch(e){}
 var I18N={
 en:{subtitle:"One calm safety check for parents. Paste anything — get one clear answer.",checkTitle:"One safety check",checkHint:"Paste a Telegram link, group, channel, bot, message or bad words. One button, one result: Allowed, Needs Parent, or Blocked kindly.",age:"Child age band",input:"Paste link, group, bot, message or words",check:"Check safety",allowed:"✓ Allowed",needs:"● Needs Parent",blocked:"◆ Blocked kindly",why:"Why",advice:"Parent advice",child:"Child sees:",risk:"Risk"},
 ha:{subtitle:"Duba tsaro guda ɗaya ga iyaye. Manna komai — ka samu amsa guda ɗaya bayyananne.",checkTitle:"Duba tsaro guda ɗaya",checkHint:"Manna link na Telegram, group, channel, bot, saƙo ko munanan kalmomi. Maɓalli guda ɗaya, sakamako guda ɗaya.",age:"Shekarun yaro",input:"Manna link, group, bot, saƙo ko kalmomi",check:"Duba tsaro",allowed:"✓ An yarda",needs:"● Sai iyaye",blocked:"◆ An toshe cikin ladabi",why:"Dalili",advice:"Shawarar iyaye",child:"Abin da yaro zai gani:",risk:"Haɗari"},
@@ -277,6 +278,7 @@ var defaults={on:true,lang:"en",age:"9-12",profiles:[],active:0,history:[],allow
 var state=JSON.parse(JSON.stringify(defaults)),unlocked=false,pendingNew=false;
 try{var raw=storageGet("familyModeV4");if(raw){var parsed=JSON.parse(raw);Object.keys(defaults).forEach(function(k){if(parsed[k]!==undefined)state[k]=parsed[k];});}
 else{var old=storageGet("familyModeSetupV3");if(old){var o=JSON.parse(old);if(o&&o.name){state.profiles=[o];state.age=o.age||"9-12";}}}}catch(e){}
+["profiles","history","allowList","blockList","folders"].forEach(function(k){if(!Array.isArray(state[k]))state[k]=JSON.parse(JSON.stringify(defaults[k]));});["categoryRules","routines","lessons"].forEach(function(k){if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k]))state[k]=JSON.parse(JSON.stringify(defaults[k]));});if(typeof state.active!=="number"||state.active<0)state.active=0;if(!I18N[state.lang])state.lang="en";
 function save(){return storageSet("familyModeV4",JSON.stringify(state));}
 function profile(){return state.profiles[state.active]||null;}
 function t(){return I18N[state.lang]||I18N.en;}
